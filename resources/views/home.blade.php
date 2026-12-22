@@ -1,246 +1,279 @@
 @extends('layouts.app')
 
-@section('title', 'Beranda - Mental Health Risk Prediction')
+@section('title', 'Lumen — Klasifikasi Postingan Berbagi Pengetahuan di Facebook')
+
+@use('App\Models\Prediction')
+@use('App\Services\ModelVersionManager')
+
+@php
+    $bestAcc   = $bestModel ? number_format($bestModel->accuracy * 100, 1, ',', '.') : null;
+    $bestKey   = $bestModel ? array_search($bestModel->algorithm, ModelVersionManager::METRICS_KEY, true) : null;
+    $bestName  = $bestKey ? (Prediction::$modelLabels[$bestKey] ?? $bestModel->algorithm) : null;
+    $bestFeats = $bestDetail['n_features'] ?? null;
+    $bestAuc   = $bestDetail['cross_user_auc'] ?? null;
+    $chosen    = $bestDetail['features'] ?? [];
+    $userLink  = auth()->check() ? route('predict.form') : route('register');
+    $fsLabels  = ['fisher' => 'Fisher', 'relieff' => 'ReliefF', 'chi2' => 'Chi-Square', 'fscore' => 'F-Score', 'mrmr' => 'mRMR'];
+@endphp
+
+@push('head')
+<style>
+    .home section { padding: 88px 0; border-top: 1px solid var(--hairline-soft); }
+    .home section.hero { padding: 72px 0 80px; border-top: 0; }
+    .eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--slate); letter-spacing: .02em; }
+    .eyebrow b { color: var(--primary); font-weight: 500; }
+    .hero h1 { font-size: clamp(40px, 5.4vw, 72px); line-height: 1.04; margin: 18px 0 22px; letter-spacing: -0.025em; }
+    .hero h1 em { color: var(--primary); }
+    .hero .lead-text { font-size: 18px; line-height: 1.65; color: var(--charcoal); max-width: 540px; margin: 0; }
+
+    .sheet { background: var(--canvas); border: 1px solid var(--hairline); border-radius: var(--r-xxl); }
+    .sheet-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 20px; border-bottom: 1px solid var(--hairline-soft); }
+    .sheet-row { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 11px 20px; border-bottom: 1px solid var(--hairline-soft); font-size: 14px; }
+    .sheet-row:last-child { border-bottom: 0; }
+    .sheet-row dt { font-family: var(--font-mono); font-size: 12px; color: var(--slate); font-weight: 400; padding-top: 2px; }
+    .sheet-row dd { margin: 0; color: var(--ink-deep); }
+    .balance { display: flex; height: 8px; border-radius: 2px; overflow: hidden; margin: 6px 0 6px; }
+    .balance .n { background: var(--risk-0-bg); } .balance .k { background: var(--primary); }
+
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink-deep); }
+    .kpi { padding: 18px 20px 4px 0; }
+    .kpi + .kpi { padding-left: 20px; border-left: 1px solid var(--hairline-soft); }
+    .kpi .v { font-family: var(--font-display); font-size: 40px; line-height: 1; color: var(--ink-deep); }
+    .kpi .v small { font-size: 18px; color: var(--slate); }
+    .kpi .l { font-size: 13px; color: var(--slate); margin-top: 8px; }
+    @media (max-width: 767.98px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi:nth-child(3) { padding-left: 0; border-left: 0; } }
+
+    .h2 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; margin: 0 0 12px; }
+    .lead-sm { font-size: 16px; color: var(--slate); max-width: 560px; margin: 0; }
+
+    .tpb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid var(--hairline); border-radius: var(--r-xxl); background: var(--canvas); overflow: hidden; }
+    .tpb-col { padding: 22px 22px 18px; }
+    .tpb-col + .tpb-col { border-left: 1px solid var(--hairline-soft); }
+    .tpb-col h3 { font-size: 22px; margin: 4px 0 4px; }
+    .tpb-col p { font-size: 13.5px; margin: 0 0 14px; color: var(--slate); }
+    .feat { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--hairline-soft); font-size: 14px; color: var(--charcoal); }
+    .feat code { background: none; padding: 0; color: var(--steel); width: 30px; flex-shrink: 0; }
+    .feat.on { color: var(--ink-deep); font-weight: 600; }
+    .feat.on code { color: var(--primary); }
+    .feat.on::after { content: "terpilih"; margin-left: auto; font-family: var(--font-mono); font-size: 10.5px; font-weight: 400; color: var(--primary); }
+    @media (max-width: 991.98px) { .tpb { grid-template-columns: 1fr; } .tpb-col + .tpb-col { border-left: 0; border-top: 1px solid var(--hairline-soft); } }
+
+    .mtable td.num, .mtable th.num { text-align: right; font-family: var(--font-mono); font-size: 13.5px; }
+    .mtable tr.best td { background: var(--primary-tint); }
+    .acc-bar { display: inline-block; width: 90px; height: 4px; background: var(--surface-soft); vertical-align: middle; margin-right: 10px; position: relative; }
+    .acc-bar > span { position: absolute; inset: 0 auto 0 0; background: var(--ink-deep); }
+    .acc-bar > i { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--critical); }
+
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--hairline); }
+    .steps > div { padding: 20px 24px 0 0; }
+    .steps > div + div { padding-left: 24px; border-left: 1px solid var(--hairline-soft); }
+    .steps .n { font-family: var(--font-mono); font-size: 12px; color: var(--primary); }
+    .steps h3 { font-family: var(--font-body); font-size: 17px; font-weight: 600; margin: 10px 0 6px; }
+    .steps p { font-size: 14.5px; margin: 0; }
+    @media (max-width: 767.98px) { .steps { grid-template-columns: 1fr; } .steps > div + div { padding-left: 0; border-left: 0; } }
+
+    .cls { border: 1px solid var(--hairline); border-radius: var(--r-xxl); padding: 24px; height: 100%; background: var(--canvas); }
+    .cls .tag { display: inline-block; font-family: var(--font-mono); font-size: 12px; padding: 3px 8px; border-radius: 4px; }
+    .cls h3 { font-size: 26px; margin: 14px 0 8px; }
+    .cls p { font-size: 15px; margin: 0; }
+    .cls .share { font-family: var(--font-mono); font-size: 12px; color: var(--slate); margin-top: 16px; }
+
+    .note { border-left: 3px solid var(--warning); background: var(--canvas); padding: 18px 22px; border-radius: 0 var(--r-lg) var(--r-lg) 0; }
+    .note p { margin: 0; font-size: 14.5px; }
+</style>
+@endpush
 
 @section('content')
+<div class="home">
 
-{{-- Hero --}}
-<section style="padding: 80px 0; background: var(--canvas);">
+{{-- ══ Hero ══ --}}
+<section class="hero">
     <div class="container-lg">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-7">
-                <p class="section-label mb-3">Machine Learning · Kesehatan Mental</p>
-                <h1 style="font-size: clamp(36px,5vw,56px); font-weight:500; line-height:1.17; color:var(--ink-deep); margin-bottom:20px;">
-                    Deteksi Dini Risiko<br>Kesehatan Mental
-                </h1>
-                <p style="font-size:18px; font-weight:300; color:var(--charcoal); line-height:1.6; max-width:520px; margin-bottom:36px;">
-                    Sistem prediksi berbasis Machine Learning menggunakan 6 model klasik
-                    untuk mengenali kemungkinan risiko kesehatan mental dari 24 faktor psikososial.
-                </p>
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="{{ route('predict.form') }}" class="btn btn-primary btn-lg">
-                        <i class="bi bi-clipboard2-pulse me-2"></i>Mulai Prediksi
-                    </a>
-                    <a href="{{ route('models') }}" class="btn btn-outline-primary btn-lg">
-                        Performa Model
-                    </a>
-                </div>
-            </div>
-            <div class="col-lg-5">
-                <div style="background: var(--surface-soft); border-radius: var(--r-xxxl); padding: 40px; text-align:center;">
-                    <i class="bi bi-heart-pulse" style="font-size:80px; color:var(--primary); display:block; margin-bottom:20px;"></i>
-                    <p style="font-size:14px; font-weight:700; color:var(--slate); margin:0;">Prediksi akurat berbasis ML</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-{{-- Feature cards --}}
-<section style="padding: 80px 0; background: var(--surface-soft);">
-    <div class="container-lg">
-        <p class="section-label text-center mb-2">Keunggulan Sistem</p>
-        <h2 style="font-size:36px; font-weight:500; text-align:center; margin-bottom:48px; color:var(--ink-deep);">Kenapa menggunakan sistem ini?</h2>
-        <div class="row g-4">
-            @foreach ([
-                ['bi-cpu',            '6 Opsi Model',          'KNN, KNN+HPO, SVM, SVM+HPO, Decision Tree, dan DT+HPO bisa dipilih langsung.'],
-                ['bi-clipboard-data', '24 Fitur Komprehensif', 'Demografi, gaya hidup, tekanan kerja/akademis, indikator kesehatan, dan riwayat medis.'],
-                ['bi-graph-up',       'Riwayat Tersimpan',     'Semua prediksi tersimpan di database — bandingkan kondisi Anda dari waktu ke waktu.'],
-            ] as [$icon, $title, $desc])
-            <div class="col-md-4">
-                <div style="background:var(--canvas); border-radius:var(--r-xl); border:1px solid var(--hairline-soft); padding:28px 24px; height:100%;">
-                    <div style="width:48px; height:48px; background:var(--primary-soft); border-radius:var(--r-xl); display:flex; align-items:center; justify-content:center; margin-bottom:18px;">
-                        <i class="bi {{ $icon }}" style="font-size:22px; color:var(--primary);"></i>
-                    </div>
-                    <h5 style="font-size:18px; font-weight:700; color:var(--ink-deep); margin-bottom:10px;">{{ $title }}</h5>
-                    <p style="font-size:15px; color:var(--charcoal); line-height:1.55; margin:0;">{{ $desc }}</p>
-                </div>
-            </div>
-            @endforeach
-        </div>
-    </div>
-</section>
-
-{{-- Stats + Dataset --}}
-<section style="padding: 80px 0;">
-    <div class="container-lg">
-
-        {{-- Stats row --}}
-        <div class="row g-4 mb-5">
-            @php
-                $stats = [
-                    ['bi-database',        number_format($datasetSize ?? 25000), 'Total Records',       $retrainCount > 0 ? 'Termasuk ' . number_format($userRows) . ' data user' : 'Dataset awal',        'var(--primary)'],
-                    ['bi-list-columns',    '24',                                  'Fitur Input',         'Demografi, gaya hidup, psikologis, medis',                                                         'var(--primary)'],
-                    ['bi-bullseye',        '1',                                   'Target Label',        '3 kelas: Rendah / Sedang / Tinggi',                                                                'var(--primary)'],
-                    ['bi-clock-history',   number_format($totalPredictions ?? 0), 'Prediksi Tersimpan',  'Dari seluruh pengguna sistem',                                                                     'var(--primary)'],
-                    ['bi-arrow-repeat',    number_format($userRows ?? 0),          'Data Diretrain',      $retrainCount > 0 ? 'Retrain ke-' . $retrainCount . ' · ' . number_format($datasetSize ?? 25000) . ' baris total' : 'Belum ada retrain', $retrainCount > 0 ? 'var(--success)' : 'var(--slate)'],
-                ];
-            @endphp
-            @foreach ($stats as [$icon, $val, $label, $sub, $color])
-            <div class="col-6 col-lg">
-                <div style="background:var(--canvas); border:1px solid var(--hairline-soft); border-radius:var(--r-xl); padding:24px 20px; text-align:center; height:100%;">
-                    <i class="bi {{ $icon }}" style="font-size:28px; color:{{ $color }}; display:block; margin-bottom:12px;"></i>
-                    <div style="font-size:28px; font-weight:700; color:var(--ink-deep); line-height:1;">{{ $val }}</div>
-                    <div style="font-size:13px; font-weight:700; color:var(--charcoal); margin-top:6px;">{{ $label }}</div>
-                    <div style="font-size:11px; color:var(--slate); margin-top:3px;">{{ $sub }}</div>
-                </div>
-            </div>
-            @endforeach
-        </div>
-
-
         <div class="row g-5 align-items-start">
-
-            {{-- Feature breakdown --}}
-            <div class="col-lg-7">
-                <p class="section-label mb-2">Dataset</p>
-                <h2 style="font-size:36px; font-weight:500; color:var(--ink-deep); margin-bottom:28px; line-height:1.28;">25 Fitur Dataset</h2>
-
-                @php
-                $featureGroups = [
-                    ['bi-person',           'Demografi',           'var(--primary)',  [
-                        ['age',               'Umur',                         'Numerik (tahun)'],
-                        ['gender',            'Jenis Kelamin',                'Kategorik: Male / Female / Other'],
-                        ['marital_status',    'Status Pernikahan',            'Kategorik: Single / Married / Divorced'],
-                        ['education_level',   'Tingkat Pendidikan',           'Ordinal: High School → Bachelor → Master → PhD'],
-                        ['employment_status', 'Status Pekerjaan',             'Kategorik: Employed / Unemployed / Self-Employed / Student'],
-                    ]],
-                    ['bi-activity',         'Gaya Hidup',          '#0ea5e9',         [
-                        ['sleep_hours',                          'Jam Tidur per Hari',             'Numerik (0–24 jam)'],
-                        ['physical_activity_hours_per_week',     'Aktivitas Fisik per Minggu',     'Numerik (jam)'],
-                        ['screen_time_hours_per_day',            'Screen Time per Hari',           'Numerik (0–24 jam)'],
-                        ['substance_use',                        'Penggunaan Zat',                 'Biner: 0 = Tidak / 1 = Ya'],
-                    ]],
-                    ['bi-graph-up-arrow',   'Beban & Stres',       '#f59e0b',         [
-                        ['work_stress_level',         'Tingkat Stres Kerja',          'Skala 0–10'],
-                        ['academic_pressure_level',   'Tekanan Akademik',             'Skala 0–10'],
-                        ['financial_stress_level',    'Stres Finansial',              'Skala 0–10'],
-                        ['working_hours_per_week',    'Jam Kerja per Minggu',         'Numerik (jam)'],
-                        ['stress_level',              'Tingkat Stres Umum',           'Skala 0–10'],
-                    ]],
-                    ['bi-heart',            'Kesehatan Psikologis','#ec4899',         [
-                        ['social_support_score',           'Dukungan Sosial',              'Skala 0–10'],
-                        ['job_satisfaction_score',         'Kepuasan Kerja',               'Skala 0–10'],
-                        ['anxiety_score',                  'Skor Kecemasan',               'Skala 0–10'],
-                        ['depression_score',               'Skor Depresi',                 'Skala 0–10'],
-                        ['mood_swings_frequency',          'Frekuensi Mood Swing',         'Skala 0–10'],
-                        ['concentration_difficulty_level', 'Kesulitan Konsentrasi',        'Skala 0–10'],
-                    ]],
-                    ['bi-clipboard2-pulse', 'Riwayat Medis',       '#10b981',         [
-                        ['panic_attack_history',               'Riwayat Serangan Panik',   'Biner: 0 = Tidak / 1 = Ya'],
-                        ['family_history_mental_illness',      'Riwayat Keluarga',         'Biner: 0 = Tidak / 1 = Ya'],
-                        ['previous_mental_health_diagnosis',   'Diagnosis Sebelumnya',     'Biner: 0 = Tidak / 1 = Ya'],
-                        ['therapy_history',                    'Riwayat Terapi',           'Biner: 0 = Tidak / 1 = Ya'],
-                    ]],
-                    ['bi-bullseye',         'Target (Label)',       'var(--critical)', [
-                        ['mental_health_risk', 'Risiko Kesehatan Mental', '0 = Rendah · 1 = Sedang · 2 = Tinggi'],
-                    ]],
-                ];
-                @endphp
-
-                <div class="accordion" id="featureAccordion">
-                @foreach ($featureGroups as $gi => [$icon, $groupName, $color, $features])
-                    <div class="accordion-item" style="border:1px solid var(--hairline-soft); border-radius:var(--r-xl) !important; margin-bottom:8px; overflow:hidden;">
-                        <h2 class="accordion-header">
-                            <button class="accordion-button {{ $gi > 0 ? 'collapsed' : '' }}"
-                                    type="button" data-bs-toggle="collapse"
-                                    data-bs-target="#fg{{ $gi }}"
-                                    style="background:var(--canvas); font-weight:700; font-size:14px; color:var(--ink-deep); padding:14px 20px; box-shadow:none;">
-                                <i class="bi {{ $icon }}" style="font-size:16px; color:{{ $color }}; margin-right:10px;"></i>
-                                {{ $groupName }}
-                                <span style="margin-left:auto; margin-right:12px; font-size:12px; font-weight:400; color:var(--slate);">{{ count($features) }} fitur</span>
-                            </button>
-                        </h2>
-                        <div id="fg{{ $gi }}" class="accordion-collapse collapse {{ $gi === 0 ? 'show' : '' }}" data-bs-parent="#featureAccordion">
-                            <div class="accordion-body" style="padding:0;">
-                                <table class="table table-sm mb-0" style="font-size:13px;">
-                                    <tbody>
-                                    @foreach ($features as [$colName, $label, $type])
-                                    <tr>
-                                        <td style="padding:10px 20px; font-family:monospace; color:var(--primary); font-size:12px; white-space:nowrap; width:1%; border-color:var(--hairline-soft);">{{ $colName }}</td>
-                                        <td style="padding:10px 12px; font-weight:600; color:var(--ink-deep); border-color:var(--hairline-soft);">{{ $label }}</td>
-                                        <td style="padding:10px 20px; color:var(--slate); border-color:var(--hairline-soft);">{{ $type }}</td>
-                                    </tr>
-                                    @endforeach
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
+            <div class="col-lg-7" data-reveal>
+                <div class="eyebrow">Klasifikasi biner · <b>KSC</b> / NKSC · Theory of Planned Behavior</div>
+                <h1>Apakah sebuah postingan Facebook <em>berbagi pengetahuan?</em></h1>
+                <p class="lead-text">
+                    Lumen mengklasifikasikan postingan Facebook panjang berbahasa Indonesia sebagai
+                    <strong>Knowledge-Sharing Content</strong> (KSC) atau bukan (NKSC), dari 21 fitur yang
+                    diturunkan dari teori perilaku terencana: sikap, norma sosial, dan kontrol perilaku.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <a href="{{ $userLink }}" class="btn btn-buy btn-lg">Klasifikasikan postingan <i class="bi bi-arrow-right ms-1"></i></a>
+                    <a href="{{ route('models') }}" class="btn btn-outline-primary btn-lg">Lihat evaluasi model</a>
                 </div>
             </div>
 
-            {{-- Label Prediksi --}}
-            <div class="col-lg-5">
-                <p class="section-label mb-2">Output Model</p>
-                <h2 style="font-size:36px; font-weight:500; color:var(--ink-deep); margin-bottom:28px; line-height:1.28;">Kategori Risiko</h2>
-                <div class="d-flex flex-column gap-3">
-                    @foreach ([
-                        ['0 — Rendah', 'var(--success)',  'Risiko rendah. Tetap jaga pola hidup sehat dan keseimbangan mental.'],
-                        ['1 — Sedang',  '#d68910',        'Perlu perhatian. Pertimbangkan konsultasi preventif dengan profesional.'],
-                        ['2 — Tinggi',  'var(--critical)', 'Risiko tinggi. Segera konsultasikan dengan tenaga kesehatan mental.'],
-                    ] as [$label, $color, $desc])
-                    <div style="background:var(--canvas); border:1px solid var(--hairline-soft); border-radius:var(--r-xl); padding:20px; display:flex; gap:16px; align-items:flex-start;">
-                        <div style="width:10px; height:10px; border-radius:50%; background:{{ $color }}; flex-shrink:0; margin-top:5px;"></div>
-                        <div>
-                            <div style="font-size:15px; font-weight:700; color:var(--ink-deep); margin-bottom:4px;">{{ $label }}</div>
-                            <div style="font-size:14px; color:var(--charcoal);">{{ $desc }}</div>
-                        </div>
+            <div class="col-lg-5" data-reveal style="--d:1">
+                <dl class="sheet m-0">
+                    <div class="sheet-head">
+                        <span class="section-label m-0">Dataset</span>
+                        <a href="https://doi.org/10.17632/6y6fgjcysj.1" target="_blank" rel="noopener" class="mono" style="font-size:12px;">10.17632/6y6fgjcysj.1 <i class="bi bi-arrow-up-right"></i></a>
                     </div>
+                    <div class="sheet-row"><dt>Sumber</dt><dd>Yuliazmi dkk. — ITS &amp; Univ. Budi Luhur, Mendeley Data 2026</dd></div>
+                    <div class="sheet-row"><dt>Sampel</dt><dd><span class="num">1.841</span> postingan panjang (≥ 5 kalimat) dari <span class="num">81</span> pengguna</dd></div>
+                    <div class="sheet-row"><dt>Periode</dt><dd>Des 2019 – Apr 2021, diambil dengan persetujuan peserta survei</dd></div>
+                    <div class="sheet-row"><dt>Fitur</dt><dd><span class="num">21</span> fitur numerik S1–S21 (teks asli tidak dirilis)</dd></div>
+                    <div class="sheet-row">
+                        <dt>Distribusi kelas</dt>
+                        <dd>
+                            <div class="balance" role="img" aria-label="NKSC 71 persen, KSC 29 persen"><span class="n" style="width:71%"></span><span class="k" style="width:29%"></span></div>
+                            <span class="num" style="font-size:12.5px; color:var(--slate);">NKSC 1.307 (71%) · <span style="color:var(--primary)">KSC 534 (29%)</span></span>
+                        </dd>
+                    </div>
+                    <div class="sheet-row"><dt>Lisensi</dt><dd>CC BY 4.0</dd></div>
+                </dl>
+            </div>
+        </div>
+
+        <div class="kpis mt-5" data-reveal style="--d:2">
+            <div class="kpi"><div class="v">{{ $bestAcc ?? '—' }}<small>{{ $bestAcc ? '%' : '' }}</small></div><div class="l">Akurasi uji terbaik{{ $bestName ? ' · ' . $bestName : '' }}</div></div>
+            <div class="kpi"><div class="v">{{ $bestFeats ?? '—' }}<small>/21</small></div><div class="l">Fitur dipakai model terbaik</div></div>
+            <div class="kpi"><div class="v">{{ $bestAuc !== null ? number_format($bestAuc, 2, ',', '.') : '—' }}</div><div class="l">AUC pada pengguna baru</div></div>
+            <div class="kpi"><div class="v">{{ number_format($totalPredictions ?? 0, 0, ',', '.') }}</div><div class="l">Prediksi tersimpan</div></div>
+        </div>
+    </div>
+</section>
+
+{{-- ══ Fitur TPB ══ --}}
+<section>
+    <div class="container-lg">
+        <div class="row g-4 align-items-end mb-4">
+            <div class="col-lg-7" data-reveal>
+                <span class="section-label">01 — Fitur</span>
+                <h2 class="h2">21 fitur, tiga komponen <em class="text-italic-serif">Theory of Planned Behavior</em></h2>
+            </div>
+            <div class="col-lg-5" data-reveal style="--d:1">
+                <p class="lead-sm">
+                    @if ($chosen)
+                        Fitur bertanda <span style="color:var(--primary); font-weight:600;">terpilih</span> dipakai model terbaik
+                        ({{ $bestName }}, {{ $fsLabels[$bestDetail['fs_method'] ?? ''] ?? 'semua fitur' }}).
+                    @else
+                        Setiap postingan dideskripsikan oleh fitur profil pengguna, isi &amp; respons postingan, serta konteksnya.
+                    @endif
+                </p>
+            </div>
+        </div>
+        <div class="tpb" data-reveal>
+            @foreach ([
+                'Attitude' => 'Profil pengguna dan panjang postingan.',
+                'Subjective Norm' => 'Emosi, sentimen, jenis, waktu, dan respons.',
+                'Perceived Behavioral Control' => 'Konteks: periode, media, topik, pertemanan.',
+            ] as $group => $desc)
+                <div class="tpb-col">
+                    <span class="section-label m-0">{{ ['Attitude' => 'S1–S9', 'Subjective Norm' => 'S10–S16', 'Perceived Behavioral Control' => 'S17–S21'][$group] }}</span>
+                    <h3>{{ $group }}</h3>
+                    <p>{{ $desc }}</p>
+                    @foreach (Prediction::TPB_GROUPS[$group] as $code => $name)
+                        <div class="feat {{ in_array($code, $chosen, true) ? 'on' : '' }}">
+                            <code>{{ strtok($code, '_') }}</code>{{ $name }}
+                        </div>
                     @endforeach
                 </div>
-
-                {{-- Encoding info --}}
-                <div style="margin-top:28px; background:var(--surface-soft); border-radius:var(--r-xl); padding:20px;">
-                    <p style="font-size:12px; font-weight:700; color:var(--slate); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:12px;">Preprocessing</p>
-                    <div class="d-flex flex-column gap-2">
-                        <div style="font-size:13px; color:var(--charcoal);">
-                            <i class="bi bi-arrow-right-short" style="color:var(--primary);"></i>
-                            <strong>Ordinal Encoding</strong> — education_level (0–3)
-                        </div>
-                        <div style="font-size:13px; color:var(--charcoal);">
-                            <i class="bi bi-arrow-right-short" style="color:var(--primary);"></i>
-                            <strong>One-Hot Encoding</strong> — gender, marital_status, employment_status
-                        </div>
-                        <div style="font-size:13px; color:var(--charcoal);">
-                            <i class="bi bi-arrow-right-short" style="color:var(--primary);"></i>
-                            <strong>StandardScaler</strong> — normalisasi semua fitur numerik
-                        </div>
-                        <div style="font-size:13px; color:var(--charcoal);">
-                            <i class="bi bi-arrow-right-short" style="color:var(--primary);"></i>
-                            <strong>Hasil akhir:</strong> 31 kolom fitur (setelah OHE)
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            @endforeach
         </div>
     </div>
 </section>
 
-@if(!empty($bestModel))
-<section style="padding:64px 0; background:var(--surface-soft);">
-    <div class="container-lg text-center">
-        <p class="section-label mb-2">Model Terbaik Saat Ini</p>
-        <h2 style="font-size:48px; font-weight:500; color:var(--ink-deep); margin-bottom:8px;">{{ $bestModel->algorithm }}</h2>
-        <p style="font-size:28px; font-weight:700; color:var(--primary); margin-bottom:4px;">{{ number_format($bestModel->accuracy * 100, 2) }}%</p>
-        <p style="font-size:14px; color:var(--slate);">F1-Score: {{ number_format($bestModel->f1_score * 100, 2) }}%</p>
+{{-- ══ Model ══ --}}
+<section>
+    <div class="container-lg">
+        <div class="row g-4 align-items-end mb-4">
+            <div class="col-lg-7" data-reveal>
+                <span class="section-label">02 — Model</span>
+                <h2 class="h2">Random Forest &amp; XGBoost, dengan dan tanpa seleksi fitur</h2>
+            </div>
+            <div class="col-lg-5" data-reveal style="--d:1">
+                <p class="lead-sm">Seleksi fitur (Fisher, ReliefF, Chi-Square, F-Score, mRMR) dan GridSearchCV. Akurasi pada data uji 30%; AUC lintas pengguna dari 5-fold per pengguna.</p>
+            </div>
+        </div>
+
+        <div class="table-container" data-reveal>
+            <table class="table mtable">
+                <thead>
+                    <tr>
+                        <th>Model</th><th>Seleksi fitur</th><th class="num">Fitur</th>
+                        <th class="num">Akurasi</th><th class="num">F1</th><th class="num">AUC pengguna baru</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($details as $algo => $d)
+                        <tr class="{{ $algo === $bestKey ? 'best' : '' }}">
+                            <td style="font-weight:600; color:var(--ink-deep);">{{ Prediction::$modelLabels[$algo] ?? $algo }}</td>
+                            <td>{{ $fsLabels[$d['fs_method'] ?? ''] ?? '—' }}</td>
+                            <td class="num">{{ $d['n_features'] ?? '—' }}</td>
+                            <td class="num">
+                                <span class="acc-bar" title="Garis merah = tebak kelas mayoritas (71%)">
+                                    <span style="width:{{ max(0, min(100, (($d['accuracy'] ?? 0.5) - 0.5) * 200)) }}%"></span><i style="left:42%"></i>
+                                </span>{{ number_format(($d['accuracy'] ?? 0) * 100, 1, ',', '.') }}%
+                            </td>
+                            <td class="num">{{ isset($d['f1_score']) ? number_format($d['f1_score'] * 100, 1, ',', '.') . '%' : '—' }}</td>
+                            <td class="num">{{ isset($d['cross_user_auc']) ? number_format($d['cross_user_auc'], 3, ',', '.') : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" style="color:var(--slate);">Model belum dilatih. Jalankan <code>php artisan models:seed-base</code>.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <p class="mono mt-2" style="font-size:12px; color:var(--steel);">Bar akurasi berskala 50–100%. Garis merah = baseline menebak NKSC terus (71%).</p>
+
+        <div class="note mt-4" data-reveal>
+            <p><strong style="color:var(--ink-deep);">Batasan yang perlu diketahui.</strong>
+                Akurasi ~75% hanya sedikit di atas baseline 71%, dan AUC turun ke ~0,6 bila model diuji pada pengguna yang
+                tidak ada di data latih. Sebagian kinerja datang dari fitur profil pengguna (S1–S7) yang sama untuk semua
+                postingan seorang pengguna. Gunakan hasil sebagai eksplorasi, bukan penilaian individu.</p>
+        </div>
     </div>
 </section>
-@endif
 
-{{-- CTA --}}
-<section style="padding:80px 0; background:var(--ink-deep); margin-top:80px;">
-    <div class="container-lg text-center">
-        <h2 style="font-size:40px; font-weight:500; color:#fff; margin-bottom:16px; line-height:1.17;">Siap mencoba?</h2>
-        <p style="font-size:18px; font-weight:300; color:rgba(255,255,255,.7); margin-bottom:36px; max-width:480px; margin-left:auto; margin-right:auto;">
-            Isi form prediksi dan dapatkan hasil analisis kesehatan mental dalam hitungan detik.
-        </p>
-        <a href="{{ route('predict.form') }}" class="btn btn-lg" style="background:#fff; color:var(--ink-deep); border-radius:var(--r-full);">
-            Mulai Sekarang &rarr;
-        </a>
+{{-- ══ Cara kerja + kelas ══ --}}
+<section>
+    <div class="container-lg">
+        <span class="section-label" data-reveal>03 — Cara kerja</span>
+        <div class="steps mt-2" data-reveal>
+            <div>
+                <span class="n">01</span>
+                <h3>Isi fitur postingan</h3>
+                <p>Masukkan 21 nilai fitur satu postingan, atau unggah CSV untuk banyak postingan sekaligus.</p>
+            </div>
+            <div>
+                <span class="n">02</span>
+                <h3>Pilih model</h3>
+                <p>Random Forest atau XGBoost; varian +FS hanya memakai fitur hasil seleksi.</p>
+            </div>
+            <div>
+                <span class="n">03</span>
+                <h3>Baca hasilnya</h3>
+                <p>Kelas KSC atau NKSC beserta confidence, tersimpan di riwayat akun Anda.</p>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-5">
+            <div class="col-md-6" data-reveal>
+                <div class="cls">
+                    <span class="tag" style="background:var(--risk-0-bg); color:var(--risk-0-fg);">label 0 · NKSC</span>
+                    <h3>Bukan berbagi pengetahuan</h3>
+                    <p>Postingan bersifat pribadi, hiburan, sapaan, atau curahan hati tanpa informasi yang bisa dipelajari pembaca.</p>
+                    <div class="share">71% dari dataset</div>
+                </div>
+            </div>
+            <div class="col-md-6" data-reveal style="--d:1">
+                <div class="cls" style="border-color:var(--primary);">
+                    <span class="tag" style="background:var(--risk-1-bg); color:var(--risk-1-fg);">label 1 · KSC</span>
+                    <h3>Berbagi pengetahuan</h3>
+                    <p>Postingan berisi informasi, pengalaman, tips, atau wawasan yang berguna bagi orang lain.</p>
+                    <div class="share">29% dari dataset</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-5 pt-4" style="border-top:1px solid var(--hairline-soft);" data-reveal>
+            <p class="m-0" style="font-size:17px; color:var(--ink-deep);">Siap mencoba? Gratis, tersimpan di akun Anda.</p>
+            <a href="{{ $userLink }}" class="btn btn-primary">Mulai klasifikasi <i class="bi bi-arrow-right ms-1"></i></a>
+        </div>
     </div>
 </section>
 
+</div>
 @endsection

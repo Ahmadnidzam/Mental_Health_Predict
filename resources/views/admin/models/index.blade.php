@@ -9,7 +9,7 @@
     <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
         <div>
             <p class="section-label mb-1">Admin</p>
-            <h1 style="font-size:32px; font-weight:500; color:var(--ink-deep); margin:0;">Kontrol Model</h1>
+            <h1 style="font-size:clamp(34px,4vw,46px); line-height:1.08; font-weight:400; color:var(--ink-deep); margin:0;">Kontrol Model</h1>
         </div>
         <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost btn-sm">
             <i class="bi bi-arrow-left me-1"></i>Dashboard
@@ -73,6 +73,9 @@
                         <i class="bi {{ $isPending ? 'bi-hourglass-split' : 'bi-cpu' }}" style="font-size:20px; color:{{ $borderCol }};"></i>
                         <h3 style="font-size:20px; font-weight:700; color:var(--ink-deep); margin:0;">{{ $v->label ?? 'Versi #' . $v->id }}</h3>
                         <span class="badge {{ $isPending ? 'bg-warning' : 'bg-success' }}">{{ $isPending ? 'Pending' : 'Aktif' }}</span>
+                        @unless ($compatible[$v->id] ?? false)
+                            <span class="badge bg-secondary" title="Dilatih dari dataset lama (fitur berbeda) — tidak bisa diaktifkan.">Dataset lama</span>
+                        @endunless
                     </div>
                     <p style="font-size:13px; color:var(--slate); margin:0;">
                         Dataset: {{ number_format($v->dataset_size ?? 0) }} baris ·
@@ -120,7 +123,7 @@
                             $present = $presence[$v->id][$ak] ?? false;
                         @endphp
                         <div class="col-6 col-md-4 col-lg-2">
-                            <label for="{{ $cid }}" style="display:block; cursor:pointer; border:1px solid {{ $isHere ? 'var(--success)' : 'var(--hairline-soft)' }}; border-radius:var(--r-lg); padding:14px; text-align:center; {{ $isHere ? 'background:rgba(66,183,42,.06);' : '' }}">
+                            <label for="{{ $cid }}" style="display:block; cursor:pointer; border:1px solid {{ $isHere ? 'var(--success)' : 'var(--hairline-soft)' }}; border-radius:var(--r-lg); padding:14px; text-align:center; {{ $isHere ? 'background:rgba(62,142,94,.06);' : '' }}">
                                 <div style="font-size:12px; font-weight:700; color:var(--slate); margin-bottom:6px;">
                                     {{ $mk }}
                                     @if ($isHere)<i class="bi bi-check-circle-fill" style="color:var(--success); font-size:11px;" title="Sedang aktif dari versi ini"></i>@endif

@@ -31,19 +31,16 @@ done
 echo "==> Menjalankan migration..."
 php artisan migrate --force
 
-# Jalankan training hanya kalau model.pkl belum ada
-if [ ! -f storage/models/knn_model.pkl ]; then
-    echo "==> Training model ML (sekali saja, butuh beberapa menit)..."
-    python3 storage/models/train_models.py
+echo "==> Seed akun admin (ADMIN_* di environment)..."
+php artisan db:seed --force
 
-    echo "==> Seed metric ke database..."
-    php artisan db:seed --class=ModelMetricSeeder --force
-else
-    echo "==> Model .pkl sudah ada, skip training."
-fi
-
-# Pastikan ownership benar setelah training (file .pkl baru)
 chown -R www-data:www-data storage/models /var/www/html/storage /var/www/html/bootstrap/cache 2>/dev/null || true
+
+# Training model di background agar web langsung bisa diakses.
+# models:seed-base tidak melakukan apa-apa bila sudah ada versi model aktif.
+# Training penuh (semua baris) butuh puluhan menit; pantau di storage/logs/seed-base.log.
+echo "==> Cek/latih model ML di background (log: storage/logs/seed-base.log)..."
+su -s /bin/bash www-data -c "php artisan models:seed-base >> storage/logs/seed-base.log 2>&1" &
 
 echo "==> Starting supervisor (Apache + queue worker)..."
 exec "$@"

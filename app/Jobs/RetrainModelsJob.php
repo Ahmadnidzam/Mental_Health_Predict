@@ -14,19 +14,10 @@ class RetrainModelsJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $timeout = 600; // 10 menit
+    public int $timeout = 0;   // tanpa batas: training FS+HPO bisa lama
     public int $tries   = 1;   // tidak retry jika gagal
 
-    private const CSV_COLUMNS = [
-        'age', 'gender', 'marital_status', 'education_level', 'employment_status',
-        'sleep_hours', 'physical_activity_hours_per_week', 'screen_time_hours_per_day',
-        'social_support_score', 'work_stress_level', 'academic_pressure_level',
-        'job_satisfaction_score', 'financial_stress_level', 'working_hours_per_week',
-        'anxiety_score', 'depression_score', 'stress_level', 'mood_swings_frequency',
-        'concentration_difficulty_level', 'panic_attack_history',
-        'family_history_mental_illness', 'previous_mental_health_diagnosis',
-        'therapy_history', 'substance_use',
-    ];
+    private const CSV_COLUMNS = Prediction::FEATURE_FIELDS;
 
     /**
      * Serialkan trigger retrain yang berbarengan — job kedua menunggu/retry,
@@ -45,12 +36,16 @@ class RetrainModelsJob implements ShouldQueue
         $countAtStart = Prediction::count();
         Log::info('[RetrainModels] Job dimulai.');
 
-        // --- (a) Ekspor semua predictions ke user_contributions.csv ---
-        $predictions = Prediction::select(['input_features', 'final_prediction'])->get();
-        $totalRows   = $predictions->count();
+        // --- (a) Ekspor predictions ke user_contributions.csv ---
+        // Hanya prediksi dengan skema fitur dataset saat ini; riwayat dari dataset
+        // lama (kolom berbeda) dilewati.
+        $predictions = Prediction::select(['input_features', 'final_prediction'])->get()
+            ->filter(fn (Prediction $p) => $p->usesCurrentSchema()
+                && isset(Prediction::LABEL_CODES[$p->final_prediction]));
+        $totalRows = $predictions->count();
 
         if ($totalRows === 0) {
-            Log::warning('[RetrainModels] Tidak ada prediksi, job dibatalkan.');
+            Log::warning('[RetrainModels] Tidak ada prediksi dengan skema dataset saat ini, job dibatalkan.');
             return;
         }
 
@@ -62,13 +57,11 @@ class RetrainModelsJob implements ShouldQueue
             return;
         }
 
-        // Header: 24 kolom fitur + mental_health_risk
-        fputcsv($handle, array_merge(self::CSV_COLUMNS, ['mental_health_risk']));
+        // Header: 21 kolom fitur + label_KSC (kode 0/1, sama dengan dataset dasar)
+        fputcsv($handle, array_merge(self::CSV_COLUMNS, [Prediction::TARGET]));
 
         foreach ($predictions as $pred) {
-            $features = is_array($pred->input_features)
-                ? $pred->input_features
-                : json_decode($pred->input_features, true);
+            $features = $pred->input_features;
 
             $row = [];
             foreach (self::CSV_COLUMNS as $col) {
@@ -163,7 +156,7 @@ class RetrainModelsJob implements ShouldQueue
         // gabungan (baris base csv + baris user_contributions, masing-masing tanpa header).
         $datasetSize = $metrics['dataset_size'] ?? null;
         if ($datasetSize === null) {
-            $baseRows = $this->countCsvDataRows(storage_path('models/data/mental_health_risk_dataset.csv'));
+            $baseRows = $this->countCsvDataRows(storage_path('models/data/' . Prediction::DATASET_FILE));
             $datasetSize = $baseRows + $userRowsUsed;
         }
 

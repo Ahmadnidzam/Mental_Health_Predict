@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\ActiveModel;
 use App\Models\ModelMetric;
 use App\Models\ModelVersion;
+use App\Models\Prediction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use RuntimeException;
@@ -12,26 +13,22 @@ use RuntimeException;
 class ModelVersionManager
 {
     /** Key algoritma (lowercase) yang dipakai di active_models + pointer + predict.py. */
-    public const ALGO_KEYS = ['knn', 'knn_hpo', 'svm', 'svm_hpo', 'dt', 'dt_hpo'];
+    public const ALGO_KEYS = ['rf_base', 'rf_fs', 'xgb_base', 'xgb_fs'];
 
     /** Map key algo -> key metrics (di metrics.json / model_metrics). */
     public const METRICS_KEY = [
-        'knn'     => 'KNN',
-        'knn_hpo' => 'KNN+HPO',
-        'svm'     => 'SVM',
-        'svm_hpo' => 'SVM+HPO',
-        'dt'      => 'DT',
-        'dt_hpo'  => 'DT+HPO',
+        'rf_base'  => 'RF',
+        'rf_fs'    => 'RF+FS',
+        'xgb_base' => 'XGB',
+        'xgb_fs'   => 'XGB+FS',
     ];
 
     /** Nama file .pkl per algoritma di dalam direktori versi. */
     public const MODEL_FILE = [
-        'knn'     => 'knn_model.pkl',
-        'knn_hpo' => 'knn_hpo_model.pkl',
-        'svm'     => 'svm_model.pkl',
-        'svm_hpo' => 'svm_hpo_model.pkl',
-        'dt'      => 'dt_model.pkl',
-        'dt_hpo'  => 'dt_hpo_model.pkl',
+        'rf_base'  => 'rf_base_model.pkl',
+        'rf_fs'    => 'rf_fs_model.pkl',
+        'xgb_base' => 'xgb_base_model.pkl',
+        'xgb_fs'   => 'xgb_fs_model.pkl',
     ];
 
     /**
@@ -41,6 +38,10 @@ class ModelVersionManager
     public function activateAll(ModelVersion $version): void
     {
         DB::transaction(function () use ($version): void {
+            // Bersihkan assignment & metrik algoritma yang sudah tidak dipakai.
+            ActiveModel::whereNotIn('algorithm', self::ALGO_KEYS)->delete();
+            ModelMetric::whereNotIn('algorithm', array_values(self::METRICS_KEY))->delete();
+
             foreach (self::ALGO_KEYS as $algo) {
                 ActiveModel::updateOrCreate(
                     ['algorithm' => $algo],
@@ -142,7 +143,7 @@ class ModelVersionManager
 
     /**
      * Hapus artifact .pkl per-algoritma dari sebuah versi untuk menghemat disk.
-     * File shared (scaler/freq_maps/feature_columns) hanya dihapus saat folder
+     * File shared (scaler/feature_columns) hanya dihapus saat folder
      * tak menyisakan satupun model algoritma (auto-purge).
      *
      * Guard: algoritma yang SEDANG aktif untuk versi ini tak boleh dihapus —
@@ -261,6 +262,32 @@ class ModelVersionManager
         if (! File::exists($file)) {
             throw new RuntimeException("Artifact {$algo} tidak ditemukan di versi #{$version->id}.");
         }
+
+        if (! $this->isCompatible($version)) {
+            throw new RuntimeException(
+                "Versi #{$version->id} dilatih dari dataset lama (fitur berbeda) dan tidak bisa diaktifkan."
+            );
+        }
+    }
+
+    /**
+     * Versi kompatibel bila dilatih dari dataset saat ini: schema.json (ditulis
+     * train_models.py) ada dan merujuk Prediction::DATASET_FILE.
+     */
+    public function isCompatible(ModelVersion $version): bool
+    {
+        if (! $version->artifact_path) {
+            return false;
+        }
+
+        $path = storage_path('models/' . $version->artifact_path . '/schema.json');
+        if (! File::exists($path)) {
+            return false;
+        }
+
+        $schema = json_decode(File::get($path), true);
+
+        return is_array($schema) && ($schema['dataset'] ?? null) === Prediction::DATASET_FILE;
     }
 
     /**

@@ -8,7 +8,7 @@
     {{-- Header --}}
     <div class="mb-5">
         <p class="section-label mb-1">Admin</p>
-        <h1 style="font-size:32px; font-weight:500; color:var(--ink-deep); margin:0;">Dashboard</h1>
+        <h1 style="font-size:clamp(34px,4vw,46px); line-height:1.08; font-weight:400; color:var(--ink-deep); margin:0;">Dashboard</h1>
     </div>
 
     {{-- Stat cards --}}

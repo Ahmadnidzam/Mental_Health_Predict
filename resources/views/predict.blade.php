@@ -1,19 +1,28 @@
 @extends('layouts.app')
 
-@section('title', 'Form Prediksi - Mental Health Prediction')
+@section('title', 'Form Prediksi — Lumen')
 
 @section('content')
 <div class="container-lg" style="padding-top:48px; padding-bottom:80px;">
 
     {{-- Page header --}}
-    <div class="mb-5">
-        <p class="section-label mb-1">Mental Health Prediction</p>
-        <h1 style="font-size:36px; font-weight:500; color:var(--ink-deep); margin:0;">Form Prediksi</h1>
+    <div class="row align-items-end g-4 mb-5">
+        <div class="col-lg-8" data-reveal>
+            <span class="section-label">Periksa postingan Anda</span>
+            <h1 style="font-size:clamp(38px,4.8vw,56px); line-height:1.05; margin:6px 0 14px;">Apakah postingan Anda <em class="text-italic-serif">berbagi pengetahuan?</em></h1>
+            <p style="font-size:18px; line-height:1.6; color:var(--charcoal); margin:0; max-width:620px;">Jawab beberapa pertanyaan singkat tentang diri Anda dan satu postingan Facebook Anda. Setelah itu kami perkirakan apakah postingan tersebut termasuk berbagi pengetahuan atau tidak.</p>
+        </div>
+        <div class="col-lg-4 d-flex justify-content-lg-end" data-reveal style="--d:1">
+            <div class="d-flex gap-4" style="font-size:14px; color:var(--slate);">
+                <span><i class="bi bi-clock me-1" style="color:var(--primary);"></i>Sekitar 3 menit</span>
+                <span><i class="bi bi-shield-check me-1" style="color:var(--primary);"></i>Tersimpan di akun Anda</span>
+            </div>
+        </div>
     </div>
 
     @if ($errors->any())
         <div class="alert alert-danger mb-4">
-            <strong>Periksa kembali isian Anda:</strong>
+            <strong>Ada jawaban yang perlu diperiksa lagi:</strong>
             <ul class="mb-0 mt-1 ps-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
         </div>
     @endif
@@ -21,77 +30,158 @@
     {{-- ===== TAB SWITCHER ===== --}}
     <div style="display:flex; gap:8px; margin-bottom:36px;" id="inputModeTabs">
         <button class="tab-pill active" id="tab-manual" data-target="panel-manual" type="button">
-            <i class="bi bi-person-fill"></i> Input Data Pribadi
+            <i class="bi bi-chat-square-text"></i> Isi pertanyaan
         </button>
         <button class="tab-pill" id="tab-csv" data-target="panel-csv" type="button">
-            <i class="bi bi-filetype-csv"></i> Upload CSV
+            <i class="bi bi-filetype-csv"></i> Banyak postingan (CSV)
         </button>
     </div>
 
     @php
     $models = [
-        'knn'     => ['label'=>'KNN',           'desc'=>'K-Nearest Neighbors',         'ready'=>true],
-        'knn_hpo' => ['label'=>'KNN + HPO',     'desc'=>'KNN + Hyperparameter Tuning', 'ready'=>true],
-        'svm'     => ['label'=>'SVM',           'desc'=>'Support Vector Machine',      'ready'=>true],
-        'svm_hpo' => ['label'=>'SVM + HPO',     'desc'=>'SVM + Hyperparameter Tuning', 'ready'=>true],
-        'dt'      => ['label'=>'Decision Tree', 'desc'=>'Pohon Keputusan',             'ready'=>true],
-        'dt_hpo'  => ['label'=>'DT + HPO',      'desc'=>'Decision Tree + HPO',         'ready'=>true],
+        'rf_base'  => ['label'=>'Random Forest',      'desc'=>'Semua fitur + HPO',            'ready'=>true],
+        'rf_fs'    => ['label'=>'Random Forest + FS', 'desc'=>'Fitur hasil seleksi + HPO',    'ready'=>true],
+        'xgb_base' => ['label'=>'XGBoost',            'desc'=>'Semua fitur + HPO',            'ready'=>true],
+        'xgb_fs'   => ['label'=>'XGBoost + FS',       'desc'=>'Fitur hasil seleksi + HPO',    'ready'=>true],
     ];
-    $tips = [
-        'age'                              => 'Usia Anda saat ini dalam satuan tahun (1–120).',
-        'gender'                           => 'Jenis kelamin Anda: Laki-laki, Perempuan, atau Lainnya.',
-        'marital_status'                   => 'Status pernikahan Anda saat ini.',
-        'education_level'                  => 'Tingkat pendidikan formal tertinggi yang telah Anda selesaikan.',
-        'employment_status'                => 'Kondisi pekerjaan Anda saat ini.',
-        'sleep_hours'                      => 'Rata-rata jumlah jam tidur Anda per hari. Orang dewasa umumnya butuh 7–9 jam.',
-        'physical_activity_hours_per_week' => 'Total jam aktivitas fisik (olahraga, gym, jalan kaki, dll.) dalam satu minggu.',
-        'screen_time_hours_per_day'        => 'Rata-rata waktu menatap layar (HP, laptop, TV) per hari.',
-        'social_support_score'             => 'Seberapa besar dukungan sosial yang Anda rasakan. 0 = tidak ada, 10 = sangat besar.',
-        'work_stress_level'                => 'Tingkat stres akibat pekerjaan. 0 = tidak stres, 10 = sangat stres.',
-        'academic_pressure_level'          => 'Tekanan dari tuntutan akademik. 0 = tidak ada, 10 = sangat besar.',
-        'job_satisfaction_score'           => 'Kepuasan terhadap pekerjaan/studi. 0 = sangat tidak puas, 10 = sangat puas.',
-        'financial_stress_level'           => 'Stres akibat kondisi keuangan. 0 = tidak ada, 10 = sangat parah.',
-        'working_hours_per_week'           => 'Total jam kerja atau belajar efektif dalam satu minggu.',
-        'anxiety_score'                    => 'Seberapa sering merasa cemas atau gelisah. 0 = tidak pernah, 10 = hampir selalu.',
-        'depression_score'                 => 'Seberapa sering merasa sedih atau putus asa. 0 = tidak pernah, 10 = hampir selalu.',
-        'stress_level'                     => 'Tingkat stres umum sehari-hari. 0 = tidak stres, 10 = sangat stres.',
-        'mood_swings_frequency'            => 'Seberapa sering suasana hati berubah drastis. 0 = tidak pernah, 10 = sangat sering.',
-        'concentration_difficulty_level'   => 'Kesulitan fokus pada tugas. 0 = tidak ada, 10 = sangat sulit.',
-        'panic_attack_history'             => 'Apakah pernah mengalami serangan panik (detak jantung cepat, sesak napas, rasa takut tiba-tiba)?',
-        'family_history_mental_illness'    => 'Apakah ada anggota keluarga inti yang pernah didiagnosis gangguan kesehatan mental?',
-        'previous_mental_health_diagnosis' => 'Apakah pernah didiagnosis gangguan kesehatan mental oleh dokter atau psikiater?',
-        'therapy_history'                  => 'Apakah pernah menjalani sesi terapi/konseling kesehatan mental secara profesional?',
-        'substance_use'                    => 'Apakah mengonsumsi alkohol berlebihan, atau zat terlarang secara rutin?',
+    // Nilai tiap pilihan = kode fitur di dataset. Kode dicocokkan dengan frekuensi kategori pada
+    // Tabel 5-6 paper Yuliazmi dkk. (IJIES 2026). S4 kode 0/3 (Ekonomi/Sains non-TI) dan S20
+    // (= jumlah jenis teman / 5) adalah inferensi karena paper tidak menuliskan kodenya.
+    // Pertanyaan bernama q_* tidak dikirim; nilainya diubah ke fitur oleh JS (lihat derive()).
+    $sections = [
+        ['title' => 'Tentang Anda', 'intro' => 'Pertanyaan tentang diri Anda dan kebiasaan Anda di media sosial.', 'items' => [
+            ['name' => 'S1_Gender', 'q' => 'Apa jenis kelamin Anda?',
+             'opts' => ['0' => 'Laki-laki', '1' => 'Perempuan']],
+            ['name' => 'S2_Age', 'q' => 'Berapa usia Anda saat ini?',
+             'help' => 'Pilih rentang yang sesuai. Data yang dipelajari model berasal dari pengguna berusia 21–64 tahun.',
+             'opts' => ['23' => '21–25 tahun', '30.5' => '26–35 tahun', '38' => '36–40 tahun', '45.5' => '41–50 tahun', '57.5' => '51–64 tahun']],
+            ['name' => 'S3_Job', 'q' => 'Apa pekerjaan utama Anda?',
+             'opts' => ['0' => 'Guru / dosen', '4' => 'Pegawai swasta', '3' => 'Pegawai negeri (PNS)', '6' => 'Wiraswasta / pengusaha',
+                        '1' => 'Ibu rumah tangga', '5' => 'Pelajar / mahasiswa', '2' => 'Lainnya']],
+            ['name' => 'S4_Education', 'q' => 'Apa bidang ilmu pendidikan terakhir Anda?',
+             'help' => 'Yang ditanyakan bidang ilmunya, bukan jenjangnya (SMA, S1, S2).',
+             'opts' => ['2' => 'Teknologi informasi / ilmu komputer', '3' => 'Sains atau teknik di luar TI', '0' => 'Ekonomi / bisnis',
+                        '5' => 'Ilmu sosial', '1' => 'Ilmu pendidikan / keguruan', '4' => 'Seni, budaya, atau bahasa']],
+            ['name' => 'S5_NumSocialMedia', 'q' => 'Berapa banyak media sosial yang Anda pakai, termasuk Facebook?',
+             'help' => 'Contohnya Facebook, Instagram, TikTok, X (Twitter), YouTube, dan LinkedIn.', 'compact' => true,
+             'opts' => ['1' => '1', '2' => '2', '3' => '3', '4' => '4', '5' => '5', '6' => '6 atau lebih']],
+            // Nilai = perkiraan jumlah postingan dalam ±16 bulan (rentang waktu pengambilan data).
+            ['name' => 'q_post_freq', 'q' => 'Seberapa sering Anda membuat postingan di Facebook?',
+             'opts' => ['20' => 'Jarang — beberapa kali sebulan atau kurang', '70' => 'Kadang-kadang — sekitar seminggu sekali',
+                        '200' => 'Cukup sering — beberapa kali seminggu', '500' => 'Sering — hampir setiap hari',
+                        '1000' => 'Sangat sering — lebih dari sekali sehari']],
+            // Nilai = perkiraan porsi postingan panjang (median di data 0,135).
+            ['name' => 'q_long_share', 'q' => 'Seberapa sering postingan Anda panjang, yaitu 5 kalimat atau lebih?',
+             'opts' => ['0.05' => 'Jarang sekali', '0.15' => 'Sesekali', '0.3' => 'Cukup sering', '0.8' => 'Hampir selalu']],
+            ['name' => 'q_friends', 'type' => 'check', 'q' => 'Siapa saja yang ada di daftar teman Facebook Anda?',
+             'help' => 'Boleh pilih lebih dari satu.',
+             'opts' => ['keluarga' => 'Keluarga', 'sekolah' => 'Teman sekolah / kuliah', 'kerja' => 'Rekan kerja',
+                        'bisnis' => 'Rekan bisnis / pelanggan', 'lain' => 'Lainnya (komunitas, kenalan, dll.)']],
+        ]],
+        ['title' => 'Tentang postingan Anda', 'intro' => 'Pertanyaan tentang satu postingan yang ingin Anda periksa.', 'items' => [
+            ['name' => 'q_text', 'type' => 'text', 'q' => 'Tempelkan isi postingan Anda di sini.',
+             'help' => 'Kami hanya menghitung jumlah kata dan kalimatnya di browser Anda. Isi tulisan tidak dikirim atau disimpan. Postingan perlu minimal 5 kalimat.'],
+            ['name' => 'S12_PostType', 'q' => 'Postingan ini berupa apa?',
+             'opts' => ['3' => 'Tulisan saya sendiri', '0' => 'Saya membagikan ulang (share) postingan orang lain',
+                        '1' => 'Saya membagikan dari aplikasi lain (misalnya YouTube atau Instagram)', '2' => 'Ditulis oleh teman di dinding (timeline) saya']],
+            ['name' => 'S10_DominantEmotion', 'q' => 'Perasaan apa yang paling terasa dari postingan ini?',
+             'opts' => ['2' => 'Senang / gembira', '3' => 'Sayang / cinta', '5' => 'Sedih', '0' => 'Marah / kesal',
+                        '1' => 'Takut / khawatir', '-1' => 'Tidak ada perasaan tertentu']],
+            ['name' => 'S11_DominantSentiment', 'q' => 'Secara keseluruhan, bagaimana nada postingan ini?',
+             'opts' => ['2' => 'Positif', '1' => 'Netral', '0' => 'Negatif', '-1' => 'Tidak menunjukkan sikap apa pun']],
+            ['name' => 'S18_MediaPresence', 'q' => 'Apakah postingan ini disertai foto atau video?',
+             'opts' => ['1' => 'Ya, ada foto atau video', '0' => 'Tidak, hanya tulisan']],
+            ['name' => 'S15_LikesCount', 'type' => 'number', 'q' => 'Berapa banyak suka (like) yang didapat postingan ini?',
+             'help' => 'Isi 0 jika belum diposting atau belum ada yang menyukai.', 'max' => 1000000, 'unit' => 'suka'],
+            ['name' => 'S16_CommentsCount', 'type' => 'number', 'q' => 'Berapa banyak komentarnya?',
+             'help' => 'Isi 0 jika belum ada komentar.', 'max' => 1000000, 'unit' => 'komentar'],
+            ['name' => 'S21_TaggedFriends', 'type' => 'number', 'q' => 'Berapa teman yang Anda tandai (tag) di postingan ini?',
+             'help' => 'Isi 0 jika tidak ada.', 'max' => 10000, 'unit' => 'teman'],
+        ]],
+        ['title' => 'Kapan diposting', 'intro' => 'Kapan postingan ini Anda unggah, atau akan Anda unggah.', 'items' => [
+            ['name' => 'S13_PostingTime', 'q' => 'Pada waktu apa postingan ini diunggah?',
+             'opts' => ['2' => 'Pagi', '3' => 'Siang', '4' => 'Sore', '1' => 'Malam', '0' => 'Dini hari (lewat tengah malam)']],
+            ['name' => 'S14_PostingDay', 'q' => 'Pada hari apa?',
+             'opts' => ['0' => 'Hari kerja (Senin–Jumat)', '1' => 'Akhir pekan (Sabtu–Minggu)']],
+            ['name' => 'S17_COVIDPeriod', 'q' => 'Kapan postingan ini dibuat?', 'default' => '0',
+             'opts' => ['0' => 'Maret 2020 atau sesudahnya', '1' => 'Sebelum Maret 2020 (sebelum kasus COVID-19 pertama di Indonesia)']],
+        ]],
     ];
-    $defaultModel = old('model', 'svm');
+    $defaultModel = old('model', 'xgb_fs');
+    $qNo = 0;
+    $qTotal = collect($sections)->sum(fn ($s) => count($s['items']));
     @endphp
 
-    {{-- ===== PANEL: INPUT MANUAL ===== --}}
+    {{-- ===== PANEL: ISI PERTANYAAN ===== --}}
     <div id="panel-manual">
-        <form id="predictionForm" action="{{ route('predict.store') }}" method="POST">
+        <form id="predictionForm" action="{{ route('predict.store') }}" method="POST" novalidate>
             @csrf
+            {{-- Fitur turunan, diisi derive(). S19 (topik LDA) tidak ditanyakan karena nomor topik
+                 dataset tidak dipublikasikan; diisi topik paling umum (kode 4, "new normal COVID-19"). --}}
+            @foreach (['S6_TotalFBPosts', 'S7_LengthyFBPosts', 'S8_WordCount', 'S9_SentenceCount', 'S20_MutualFriendshipType'] as $hidden)
+                <input type="hidden" name="{{ $hidden }}" value="">
+            @endforeach
+            <input type="hidden" name="S19_TopicCategory" value="4">
 
-            {{-- 00 — Model --}}
-            <div class="form-section">
-                <p class="section-label">00 — Pilih Model Prediksi</p>
-                <div class="row g-3 mb-5">
+            <div class="q-progress" aria-live="polite">
+                <div class="q-progress__bar"><span id="qProgressFill"></span></div>
+                <span id="qProgressText">0 dari {{ $qTotal }} pertanyaan terjawab</span>
+            </div>
+
+            @foreach ($sections as $sIdx => $section)
+            <section class="q-section">
+                <p class="section-label mb-1">Bagian {{ $sIdx + 1 }} dari {{ count($sections) }}</p>
+                <h2 class="q-section__title">{{ $section['title'] }}</h2>
+                <p class="q-section__intro">{{ $section['intro'] }}</p>
+
+                @foreach ($section['items'] as $item)
+                    @php $qNo++; $type = $item['type'] ?? 'radio'; $id = 'q-' . $item['name']; @endphp
+                    <fieldset class="q-card" data-q="{{ $item['name'] }}" data-type="{{ $type }}" id="{{ $id }}">
+                        <legend class="q-title"><span class="q-num">{{ $qNo }}.</span> {{ $item['q'] }}</legend>
+                        @isset($item['help'])<p class="q-help" id="{{ $id }}-help">{{ $item['help'] }}</p>@endisset
+
+                        @if ($type === 'radio' || $type === 'check')
+                            <div class="choices {{ !empty($item['compact']) ? 'choices--compact' : '' }}">
+                                @foreach ($item['opts'] as $val => $text)
+                                    @php $val = (string) $val; @endphp
+                                    <label class="choice">
+                                        @if ($type === 'radio')
+                                            <input type="radio" name="{{ $item['name'] }}" value="{{ $val }}"
+                                                   @checked(old($item['name'], $item['default'] ?? null) === $val)>
+                                        @else
+                                            <input type="checkbox" name="{{ $item['name'] }}[]" value="{{ $val }}"
+                                                   @checked(in_array($val, (array) old($item['name'], []), true))>
+                                        @endif
+                                        <span>{{ $text }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @elseif ($type === 'number')
+                            <div class="d-flex align-items-center gap-3">
+                                <input type="number" class="form-control q-number" name="{{ $item['name'] }}" min="0"
+                                       max="{{ $item['max'] }}" step="1" inputmode="numeric" placeholder="0"
+                                       value="{{ old($item['name']) }}" aria-describedby="{{ $id }}-help">
+                                <span class="q-unit">{{ $item['unit'] }}</span>
+                            </div>
+                        @else
+                            <textarea id="postText" class="form-control q-text" rows="7" aria-describedby="{{ $id }}-help"
+                                      placeholder="Tulis atau tempel postingan Facebook Anda…"></textarea>
+                            <p class="q-count" id="postCount">0 kata · 0 kalimat</p>
+                        @endif
+                        <p class="q-error" role="alert"></p>
+                    </fieldset>
+                @endforeach
+            </section>
+            @endforeach
+
+            <details class="q-advanced">
+                <summary>Pengaturan lanjutan: pilih model <span>(bawaan: XGBoost + FS, akurasi terbaik)</span></summary>
+                <div class="row g-3 mt-1">
                     @foreach ($models as $key => $m)
-                    <div class="col-6 col-md-4">
-                        <label class="radio-option {{ !$m['ready'] ? 'radio-option--disabled' : '' }}"
-                               @if(!$m['ready']) title="Belum tersedia" @endif>
-                            <input type="radio" name="model" value="{{ $key }}" class="d-none"
-                                   @if(!$m['ready']) disabled @endif
-                                   @checked($defaultModel===$key && $m['ready'])>
+                    <div class="col-6 col-md-3">
+                        <label class="radio-option">
+                            <input type="radio" name="model" value="{{ $key }}" class="d-none" @checked($defaultModel===$key)>
                             <div class="radio-option__inner">
-                                <div class="d-flex align-items-start justify-content-between mb-2">
-                                    <i class="bi {{ $m['ready'] ? 'bi-check-circle-fill' : 'bi-clock' }}"
-                                       style="font-size:18px; color:{{ $m['ready'] ? 'var(--success)' : 'var(--stone)' }};"></i>
-                                    @if(!$m['ready'])
-                                        <span style="font-size:11px; font-weight:700; color:var(--slate); background:var(--surface-soft); border:1px solid var(--hairline-soft); padding:2px 8px; border-radius:var(--r-full);">Segera</span>
-                                    @else
-                                        <span style="font-size:11px; font-weight:700; color:var(--success); background:rgba(66,183,42,.1); padding:2px 8px; border-radius:var(--r-full);">Siap</span>
-                                    @endif
-                                </div>
                                 <div style="font-size:14px; font-weight:700; color:var(--ink-deep); margin-bottom:3px;">{{ $m['label'] }}</div>
                                 <div style="font-size:12px; color:var(--slate);">{{ $m['desc'] }}</div>
                             </div>
@@ -99,157 +189,10 @@
                     </div>
                     @endforeach
                 </div>
-            </div>
+            </details>
 
-            {{-- 01 — Demografi --}}
-            <div class="form-section">
-                <p class="section-label">01 — Demografi</p>
-                <div class="row g-3 mb-5">
-                    <div class="col-md-4">
-                        <label class="form-label">Umur <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['age'] }}"></i></label>
-                        <input type="number" class="form-control" name="age" min="1" max="120" value="{{ old('age') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Gender <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['gender'] }}"></i></label>
-                        <select class="form-select" name="gender" required>
-                            <option value="">Pilih...</option>
-                            @foreach (['Male'=>'Laki-laki','Female'=>'Perempuan','Other'=>'Lainnya'] as $v=>$t)
-                                <option value="{{ $v }}" @selected(old('gender')===$v)>{{ $t }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Status Pernikahan <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['marital_status'] }}"></i></label>
-                        <select class="form-select" name="marital_status" required>
-                            <option value="">Pilih...</option>
-                            @foreach (['Single'=>'Lajang','Married'=>'Menikah','Divorced'=>'Cerai'] as $v=>$t)
-                                <option value="{{ $v }}" @selected(old('marital_status')===$v)>{{ $t }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Pendidikan Terakhir <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['education_level'] }}"></i></label>
-                        <select class="form-select" name="education_level" required>
-                            <option value="">Pilih...</option>
-                            @foreach (['High School'=>'SMA/Sederajat','Bachelor'=>'Sarjana (S1)','Master'=>'Magister (S2)','PhD'=>'Doktor (S3)'] as $v=>$t)
-                                <option value="{{ $v }}" @selected(old('education_level')===$v)>{{ $t }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Status Pekerjaan <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['employment_status'] }}"></i></label>
-                        <select class="form-select" name="employment_status" required>
-                            <option value="">Pilih...</option>
-                            @foreach (['Employed'=>'Bekerja','Self-Employed'=>'Wiraswasta','Student'=>'Pelajar/Mahasiswa','Unemployed'=>'Tidak bekerja'] as $v=>$t)
-                                <option value="{{ $v }}" @selected(old('employment_status')===$v)>{{ $t }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            {{-- 02 — Gaya Hidup --}}
-            <div class="form-section">
-                <p class="section-label">02 — Gaya Hidup</p>
-                <div class="row g-3 mb-5">
-                    <div class="col-md-3">
-                        <label class="form-label">Jam Tidur / hari <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['sleep_hours'] }}"></i></label>
-                        <input type="number" step="0.1" class="form-control" name="sleep_hours" min="0" max="24" value="{{ old('sleep_hours') }}" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Aktivitas Fisik (jam/minggu) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['physical_activity_hours_per_week'] }}"></i></label>
-                        <input type="number" step="0.1" class="form-control" name="physical_activity_hours_per_week" min="0" max="168" value="{{ old('physical_activity_hours_per_week') }}" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Screen Time (jam/hari) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['screen_time_hours_per_day'] }}"></i></label>
-                        <input type="number" step="0.1" class="form-control" name="screen_time_hours_per_day" min="0" max="24" value="{{ old('screen_time_hours_per_day') }}" required>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Social Support (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['social_support_score'] }}"></i></label>
-                        <input type="number" class="form-control" name="social_support_score" min="0" max="10" value="{{ old('social_support_score') }}" required>
-                    </div>
-                </div>
-            </div>
-
-            {{-- 03 — Pekerjaan --}}
-            <div class="form-section">
-                <p class="section-label">03 — Pekerjaan &amp; Akademik</p>
-                <div class="row g-3 mb-5">
-                    <div class="col-md-4">
-                        <label class="form-label">Stress Kerja (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['work_stress_level'] }}"></i></label>
-                        <input type="number" class="form-control" name="work_stress_level" min="0" max="10" value="{{ old('work_stress_level') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Tekanan Akademik (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['academic_pressure_level'] }}"></i></label>
-                        <input type="number" class="form-control" name="academic_pressure_level" min="0" max="10" value="{{ old('academic_pressure_level') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Kepuasan Kerja (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['job_satisfaction_score'] }}"></i></label>
-                        <input type="number" class="form-control" name="job_satisfaction_score" min="0" max="10" value="{{ old('job_satisfaction_score') }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Stress Finansial (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['financial_stress_level'] }}"></i></label>
-                        <input type="number" class="form-control" name="financial_stress_level" min="0" max="10" value="{{ old('financial_stress_level') }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Jam Kerja / minggu <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['working_hours_per_week'] }}"></i></label>
-                        <input type="number" class="form-control" name="working_hours_per_week" min="0" max="168" value="{{ old('working_hours_per_week') }}" required>
-                    </div>
-                </div>
-            </div>
-
-            {{-- 04 — Indikator Kesehatan --}}
-            <div class="form-section">
-                <p class="section-label">04 — Indikator Kesehatan</p>
-                <div class="row g-3 mb-5">
-                    <div class="col-md-4">
-                        <label class="form-label">Anxiety Score (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['anxiety_score'] }}"></i></label>
-                        <input type="number" class="form-control" name="anxiety_score" min="0" max="10" value="{{ old('anxiety_score') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Depression Score (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['depression_score'] }}"></i></label>
-                        <input type="number" class="form-control" name="depression_score" min="0" max="10" value="{{ old('depression_score') }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Stress Level (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['stress_level'] }}"></i></label>
-                        <input type="number" class="form-control" name="stress_level" min="0" max="10" value="{{ old('stress_level') }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Mood Swings (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['mood_swings_frequency'] }}"></i></label>
-                        <input type="number" class="form-control" name="mood_swings_frequency" min="0" max="10" value="{{ old('mood_swings_frequency') }}" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Sulit Konsentrasi (0-10) <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips['concentration_difficulty_level'] }}"></i></label>
-                        <input type="number" class="form-control" name="concentration_difficulty_level" min="0" max="10" value="{{ old('concentration_difficulty_level') }}" required>
-                    </div>
-                </div>
-            </div>
-
-            {{-- 05 — Riwayat Medis --}}
-            <div class="form-section">
-                <p class="section-label">05 — Riwayat Medis</p>
-                <div class="row g-3 mb-5">
-                    @foreach ([
-                        'panic_attack_history'             => 'Pernah Panic Attack?',
-                        'family_history_mental_illness'    => 'Riwayat MH di Keluarga?',
-                        'previous_mental_health_diagnosis' => 'Pernah Didiagnosis MH?',
-                        'therapy_history'                  => 'Pernah Terapi?',
-                        'substance_use'                    => 'Penggunaan Zat?',
-                    ] as $field => $label)
-                        <div class="col-md-4">
-                            <label class="form-label">{{ $label }} <i class="bi bi-info-circle info-tip" data-bs-toggle="tooltip" title="{{ $tips[$field] }}"></i></label>
-                            <select class="form-select" name="{{ $field }}" required>
-                                <option value="">Pilih...</option>
-                                <option value="0" @selected(old($field)==='0')>Tidak</option>
-                                <option value="1" @selected(old($field)==='1')>Ya</option>
-                            </select>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-
-            <button type="submit" class="btn btn-buy btn-lg w-100" style="font-size:16px;">
-                <i class="bi bi-cpu me-2"></i>Lakukan Prediksi
+            <button type="submit" class="btn btn-buy btn-lg w-100" style="font-size:17px; min-height:56px;">
+                Lihat hasilnya <i class="bi bi-arrow-right ms-2"></i>
             </button>
         </form>
 
@@ -269,11 +212,11 @@
         <div class="alert alert-info mb-4">
             <strong>Format CSV:</strong> Sistem menerima dua format secara otomatis:
             <ul class="mb-1 mt-1 ps-3" style="font-size:13px;">
-                <li><strong>Dengan header</strong> — baris pertama berisi nama kolom (urutan bebas, kolom ekstra seperti <code>mental_health_risk</code> di-ignore).</li>
+                <li><strong>Dengan header</strong> — baris pertama berisi nama kolom (urutan bebas, kolom ekstra seperti <code>post_index</code>, <code>anon_user_id</code>, atau <code>label_KSC</code> di-ignore).</li>
                 <li><strong>Tanpa header</strong> — langsung data mulai baris 1, urutan kolom harus sesuai <a href="#" id="downloadTemplate" class="alert-link">template</a>.</li>
             </ul>
             <div style="font-size:12px; color:var(--primary-deep);">
-                Nilai biner (0/1): panic_attack_history, family_history_mental_illness, previous_mental_health_diagnosis, therapy_history, substance_use
+                Semua nilai numerik (kode dataset). <code>S18_MediaPresence</code> ditulis 0/1, bukan True/False.
             </div>
         </div>
 
@@ -282,11 +225,11 @@
             <p class="section-label">00 — Pilih Model Prediksi</p>
             <div class="row g-3 mb-5">
                 @foreach ($models as $key => $m)
-                <div class="col-6 col-md-4">
+                <div class="col-6 col-md-3">
                     <label class="radio-option {{ !$m['ready'] ? 'radio-option--disabled' : '' }}" @if(!$m['ready']) title="Belum tersedia" @endif>
                         <input type="radio" name="csv_model" value="{{ $key }}" class="d-none"
                                @if(!$m['ready']) disabled @endif
-                               @if($key==='svm') checked @endif>
+                               @if($key==='xgb_fs') checked @endif>
                         <div class="radio-option__inner">
                             <div class="d-flex align-items-start justify-content-between mb-2">
                                 <i class="bi {{ $m['ready'] ? 'bi-check-circle-fill' : 'bi-clock' }}"
@@ -294,7 +237,7 @@
                                 @if(!$m['ready'])
                                     <span style="font-size:11px; font-weight:700; color:var(--slate); background:var(--surface-soft); border:1px solid var(--hairline-soft); padding:2px 8px; border-radius:var(--r-full);">Segera</span>
                                 @else
-                                    <span style="font-size:11px; font-weight:700; color:var(--success); background:rgba(66,183,42,.1); padding:2px 8px; border-radius:var(--r-full);">Siap</span>
+                                    <span style="font-size:11px; font-weight:700; color:var(--success); background:rgba(62,142,94,.12); padding:2px 8px; border-radius:var(--r-full);">Siap</span>
                                 @endif
                             </div>
                             <div style="font-size:14px; font-weight:700; color:var(--ink-deep); margin-bottom:3px;">{{ $m['label'] }}</div>
@@ -351,29 +294,36 @@
     color: var(--ink); cursor: pointer; transition: background .15s, color .15s, border-color .15s;
     font-family: inherit;
 }
-.tab-pill.active { background: var(--ink-deep); color: #fff; border-color: var(--ink-deep); }
+.tab-pill.active { background: var(--ink-deep); color: #fff; border-color: var(--ink-deep); box-shadow: var(--shadow-sm); }
+#inputModeTabs { display: inline-flex !important; padding: 5px; background: var(--surface-soft); border-radius: var(--r-full); border: 1px solid var(--hairline-soft); }
+#inputModeTabs .tab-pill { border-color: transparent; background: transparent; font-weight: 600; }
+#inputModeTabs .tab-pill.active { background: var(--canvas); color: var(--ink-deep); border-color: var(--hairline-soft); }
 .tab-pill:not(.active):hover { background: var(--surface-soft); color: var(--ink-deep); }
 
 /* Form sections */
 .form-section {
-    border-top: 1px solid var(--hairline-soft);
-    padding-top: 28px;
-    margin-bottom: 8px;
+    background: var(--canvas); border: 1px solid var(--hairline-soft); border-radius: var(--r-xxl);
+    padding: 28px 28px 30px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
 }
+.form-section > .row.mb-5, .form-section > .row:last-child { margin-bottom: 0 !important; }
+.form-section .section-label { margin-bottom: 18px; }
 
 /* Radio option (model card) */
 .radio-option { cursor: pointer; display: block; }
 .radio-option--disabled { cursor: not-allowed; opacity: .45; }
 .radio-option__inner {
-    border: 1px solid rgba(10,19,23,.12);
-    border-radius: var(--r-lg);
-    padding: 16px;
-    background: var(--canvas);
-    transition: border-color .15s, border-width .1s;
+    border: 1px solid var(--hairline-soft);
+    border-radius: 18px;
+    padding: 18px;
+    background: var(--bg);
+    height: 100%;
+    transition: border-color .25s, box-shadow .35s var(--ease-out), transform .35s var(--ease-out), background .25s;
 }
+.radio-option:not(.radio-option--disabled):hover .radio-option__inner { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .radio-option input:checked + .radio-option__inner {
-    border: 2px solid var(--primary-deep);
-    background: var(--primary-soft);
+    border-color: var(--primary);
+    background: linear-gradient(160deg, var(--primary-tint), var(--canvas) 80%);
+    box-shadow: 0 0 0 4px var(--primary-soft);
 }
 .radio-option:not(.radio-option--disabled):hover .radio-option__inner { border-color: var(--primary); }
 
@@ -393,7 +343,51 @@
     font-family: inherit;
 }
 
+/* Kuesioner */
+.q-progress { position: sticky; top: 64px; z-index: 5; display: flex; align-items: center; gap: 14px;
+    background: var(--bg); padding: 10px 0 14px; font-size: 14px; color: var(--slate); }
+.q-progress__bar { flex: 1; height: 6px; background: var(--surface-soft); border-radius: 3px; overflow: hidden; }
+.q-progress__bar span { display: block; height: 100%; width: 0; background: var(--primary); transition: width .3s; }
+.q-section { margin: 28px 0 40px; }
+.q-section__title { font-size: 30px; margin: 0 0 4px; }
+.q-section__intro { font-size: 16px; color: var(--slate); margin: 0 0 18px; }
+.q-card { background: var(--canvas); border: 1px solid var(--hairline-soft); border-radius: var(--r-xl);
+    padding: 24px 26px; margin: 0 0 12px; min-width: 0; transition: border-color .2s, box-shadow .2s; }
+.q-card.is-missing { border-color: var(--critical); box-shadow: 0 0 0 3px rgba(200, 50, 50, .12); }
+.q-title { float: left; width: 100%; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.45;
+    color: var(--ink-deep); margin: 0 0 6px; padding: 0; }
+.q-title + * { clear: left; }
+.q-num { color: var(--primary); font-family: var(--font-mono); font-size: 15px; margin-right: 4px; }
+.q-help { font-size: 15px; line-height: 1.55; color: var(--slate); margin: 0 0 12px; }
+.q-title + .choices, .q-title + .d-flex, .q-title + .q-text { margin-top: 12px; }
+.choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.choices--compact { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.choice { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 12px 16px; margin: 0;
+    border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--canvas);
+    font-size: 16px; line-height: 1.4; color: var(--ink); cursor: pointer; transition: border-color .15s, background .15s; }
+.choice:hover { border-color: var(--primary); }
+.choice input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--primary); background: var(--primary-tint); color: var(--ink-deep); font-weight: 600; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.q-number { max-width: 200px; font-size: 18px; min-height: 52px; }
+.q-unit { font-size: 16px; color: var(--slate); }
+.q-text { font-size: 16px; line-height: 1.6; }
+.q-count { font-family: var(--font-mono); font-size: 13px; color: var(--slate); margin: 8px 0 0; }
+.q-count.is-short { color: var(--critical); }
+.q-error { font-size: 14px; color: var(--critical); margin: 10px 0 0; }
+.q-error:empty { display: none; }
+.q-advanced { margin: 8px 0 24px; padding: 16px 20px; border: 1px solid var(--hairline-soft); border-radius: var(--r-xl); background: var(--canvas); }
+.q-advanced summary { cursor: pointer; font-size: 15px; font-weight: 600; color: var(--ink-deep); }
+.q-advanced summary span { font-weight: 400; color: var(--slate); }
+
 /* Upload dropzone */
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+.result-ring { --p: 0; width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+    background: conic-gradient(var(--ring) calc(var(--p) * 1%), var(--surface-soft) 0); transition: --p 1.4s var(--ease-out); }
+.result-ring > div { width: 106px; height: 106px; border-radius: 50%; background: var(--canvas); display: grid; place-items: center; text-align: center; }
+#resultCards, #csvResultContent { scroll-margin-top: 96px; }
+.result-card { background: var(--canvas); border: 1px solid var(--hairline-soft); border-radius: var(--r-feature); padding: 36px; box-shadow: var(--shadow-md); animation: result-in .8s var(--ease-out) both; }
+@keyframes result-in { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
 .upload-dropzone {
     border: 2px dashed var(--hairline);
     border-radius: var(--r-xxxl);
@@ -409,14 +403,10 @@
 
 @push('scripts')
 <script>
-const riskBg   = {0:'#42B72A', 1:'#F7B928', 2:'#E53935'};
-const riskFg   = {0:'#fff',    1:'#1c1e21', 2:'#fff'};
-const riskText = {0:'Rendah',  1:'Sedang',  2:'Tinggi'};
-const modelLabels = {
-    'knn':'K-Nearest Neighbors','knn_hpo':'KNN + HPO',
-    'svm':'Support Vector Machine','svm_hpo':'SVM + HPO',
-    'dt':'Decision Tree','dt_hpo':'Decision Tree + HPO',
-};
+const riskBg   = {0:'var(--risk-0-bg)', 1:'var(--risk-1-bg)', 2:'var(--risk-2-bg)'};
+const riskFg   = {0:'var(--risk-0-fg)', 1:'var(--risk-1-fg)', 2:'var(--risk-2-fg)'};
+const riskText = {0:'Bukan Berbagi Pengetahuan', 1:'Berbagi Pengetahuan'};
+const modelLabels = @json(\App\Models\Prediction::$modelLabels);
 
 // Escape agar data dari CSV/respons tidak tersuntik sebagai HTML.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -440,12 +430,90 @@ document.querySelectorAll('.tab-pill').forEach(btn => {
     });
 });
 
+// ===== Kuesioner =====
+const form = document.getElementById('predictionForm');
+const postText = document.getElementById('postText');
+const checked = name => form.querySelector(`[name="${name}"]:checked`)?.value;
+
+// Hitung kata & kalimat di browser; teks tidak dikirim.
+function countText(t) {
+    const words = (t.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
+    const sentences = t.split(/[.!?…]+(?=\s|$)|\n+/).filter(s => /[\p{L}\p{N}]/u.test(s)).length;
+    return {words, sentences};
+}
+
+// Ubah jawaban yang ramah pengguna menjadi fitur dataset.
+function derive() {
+    const set = (n, v) => { form.elements[n].value = v; };
+    const freq = Number(checked('q_post_freq')), share = Number(checked('q_long_share'));
+    set('S6_TotalFBPosts', freq || '');
+    set('S7_LengthyFBPosts', freq && share ? Math.max(1, Math.round(freq * share)) : '');
+    const c = countText(postText.value);
+    set('S8_WordCount', c.words || '');
+    set('S9_SentenceCount', c.sentences || '');
+    const friends = form.querySelectorAll('[name="q_friends[]"]:checked').length;
+    set('S20_MutualFriendshipType', friends ? (friends / 5).toFixed(1) : '');
+    const counter = document.getElementById('postCount');
+    counter.textContent = `${c.words} kata · ${c.sentences} kalimat`
+        + (c.sentences && c.sentences < 5 ? ' — perlu minimal 5 kalimat' : '');
+    counter.classList.toggle('is-short', c.sentences > 0 && c.sentences < 5);
+}
+
+// Pesan kosong = pertanyaan sudah terjawab dengan benar.
+function problem(card) {
+    const name = card.dataset.q;
+    switch (card.dataset.type) {
+        case 'radio': return checked(name) ? '' : 'Silakan pilih salah satu jawaban.';
+        case 'check': return form.querySelector(`[name="${name}[]"]:checked`) ? '' : 'Silakan pilih minimal satu.';
+        case 'number': {
+            const el = form.elements[name], n = Number(el.value);
+            if (el.value === '') return 'Silakan isi angkanya. Isi 0 jika tidak ada.';
+            return Number.isInteger(n) && n >= 0 && n <= Number(el.max) ? '' : 'Isi dengan bilangan bulat, mulai dari 0.';
+        }
+        default: {
+            const c = countText(postText.value);
+            if (!c.sentences) return 'Silakan tempelkan isi postingan Anda.';
+            return c.sentences < 5
+                ? `Postingan Anda baru ${c.sentences} kalimat. Model ini hanya mengenal postingan minimal 5 kalimat.` : '';
+        }
+    }
+}
+
+function updateProgress() {
+    derive();
+    const cards = [...form.querySelectorAll('.q-card')];
+    const done = cards.filter(c => !problem(c)).length;
+    document.getElementById('qProgressText').textContent = `${done} dari ${cards.length} pertanyaan terjawab`;
+    document.getElementById('qProgressFill').style.width = (done / cards.length * 100) + '%';
+    cards.forEach(c => {
+        if (c.classList.contains('is-missing') && !problem(c)) {
+            c.classList.remove('is-missing');
+            c.querySelector('.q-error').textContent = '';
+        }
+    });
+}
+form.addEventListener('input', updateProgress);
+form.addEventListener('change', updateProgress);
+updateProgress();
+
 // Manual form submit
-document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+form.addEventListener('submit', async function(e) {
     e.preventDefault();
+    derive();
+    let first = null;
+    form.querySelectorAll('.q-card').forEach(card => {
+        const msg = problem(card);
+        card.classList.toggle('is-missing', !!msg);
+        card.querySelector('.q-error').textContent = msg;
+        if (msg && !first) first = card;
+    });
+    if (first) {
+        first.scrollIntoView({behavior: 'smooth', block: 'center'});
+        first.querySelector('input, textarea')?.focus({preventScroll: true});
+        return;
+    }
     const data = {};
-    new FormData(this).forEach((v,k) => { if(k!=='_token') data[k]=v; });
-    if (!data.model) { alert('Pilih model prediksi terlebih dahulu.'); return; }
+    new FormData(this).forEach((v, k) => { if (k !== '_token' && !k.startsWith('q_')) data[k] = v; });
 
     const section = document.getElementById('resultSection');
     const spin    = document.getElementById('loadingSpinner');
@@ -480,21 +548,38 @@ document.getElementById('predictionForm').addEventListener('submit', async funct
         const mName = modelLabels[p.selected_model] ?? p.selected_model;
         const conf  = (p.confidence * 100).toFixed(2);
 
+        const advice = {
+            0: 'Postingan Anda kemungkinan bukan konten berbagi pengetahuan. Isinya lebih bersifat pribadi, hiburan, atau sapaan. Jika ingin berbagi pengetahuan, coba tambahkan informasi, langkah, atau pengalaman yang bisa dipelajari pembaca.',
+            1: 'Postingan Anda kemungkinan termasuk berbagi pengetahuan: berisi informasi, pengalaman, atau wawasan yang berguna bagi orang lain.',
+        }[p.final_prediction] ?? '';
         out.innerHTML = `
-            <p class="section-label mb-3">Hasil Prediksi</p>
-            <div style="background:var(--surface-soft); border-radius:var(--r-xxxl); padding:32px; margin-bottom:20px; border:1px solid var(--hairline-soft);">
-                <p style="font-size:13px; color:var(--slate); margin-bottom:12px;">Model: <strong style="color:var(--ink-deep);">${mName}</strong></p>
-                <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-                    <span style="padding:10px 28px; border-radius:var(--r-full); background:${bg}; color:${fg}; font-size:20px; font-weight:700;">${label}</span>
-                    <span style="font-size:15px; color:var(--charcoal);">Confidence: <strong style="color:var(--ink-deep);">${conf}%</strong></span>
+            <span class="section-label mb-3">Hasil prediksi</span>
+            <div class="result-card mb-4">
+                <div class="d-flex flex-wrap align-items-center gap-4">
+                    <div class="result-ring" style="--ring:${fg};" id="resultRing">
+                        <div><div><div class="display-serif" style="font-size:28px; line-height:1; color:var(--ink-deep);">${conf}%</div>
+                        <div style="font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--slate); margin-top:4px;">confidence</div></div></div>
+                    </div>
+                    <div style="flex:1; min-width:240px;">
+                        <p style="font-size:13px; color:var(--slate); margin:0 0 8px;">Knowledge-sharing · ${esc(mName)}</p>
+                        <h2 class="display-serif" style="font-size:40px; line-height:1.1; margin:0 0 14px;">
+                            <span style="display:inline-block; padding:4px 22px 8px; border-radius:var(--r-full); background:${bg}; color:${fg};">${label}</span>
+                        </h2>
+                        <p style="font-size:15.5px; margin:0; max-width:520px;">${advice}</p>
+                    </div>
                 </div>
             </div>
-            <div class="alert alert-info">
-                <strong>Catatan:</strong> Hasil ini hanyalah indikasi berbasis ML, BUKAN diagnosis medis.
-                Untuk kondisi serius, silakan konsultasi dengan tenaga profesional kesehatan mental.
+            <p style="font-size:13px; color:var(--slate);"><i class="bi bi-info-circle me-1"></i>Hasil ini perkiraan, bukan penilaian pasti. Model belajar dari postingan 81 pengguna Facebook Indonesia (2019–2021) dan tepat sekitar 3 dari 4 kali pada data uji. Untuk pengguna baru, ketepatannya lebih rendah.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('history') }}" class="btn btn-primary">Lihat riwayat <i class="bi bi-arrow-right ms-1"></i></a>
+                <button type="button" class="btn btn-outline-primary" onclick="window.scrollTo({top:0, behavior:'smooth'})">Ubah jawaban</button>
             </div>
-            <a href="{{ route('history') }}" class="btn btn-outline-primary">Lihat Riwayat &rarr;</a>
         `;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            const r = document.getElementById('resultRing');
+            if (r) r.style.setProperty('--p', conf);
+        }));
+        out.scrollIntoView({behavior: 'smooth', block: 'start'});
     } catch (err) {
         spin.style.display = 'none';
         out.innerHTML = `<div class="alert alert-danger">Gagal terhubung: ${err.message}</div>`;
@@ -525,8 +610,9 @@ function setFile(file) {
 // CSV template download
 document.getElementById('downloadTemplate').addEventListener('click', e => {
     e.preventDefault();
-    const cols = ['age','gender','marital_status','education_level','employment_status','sleep_hours','physical_activity_hours_per_week','screen_time_hours_per_day','social_support_score','work_stress_level','academic_pressure_level','job_satisfaction_score','financial_stress_level','working_hours_per_week','anxiety_score','depression_score','stress_level','mood_swings_frequency','concentration_difficulty_level','panic_attack_history','family_history_mental_illness','previous_mental_health_diagnosis','therapy_history','substance_use'];
-    const ex   = ['25','Male','Single','Bachelor','Employed','7','3','4','6','5','4','7','3','40','4','3','5','3','2','0','0','0','0','0'];
+    const cols = @json(\App\Models\Prediction::FEATURE_FIELDS);
+    // Contoh = baris pertama dataset (post_index 1).
+    const ex   = ['0','45.5','6','2','5','189','2','72','7','-1','-1','0','2','0','0','0','0','1','3','1','5'];
     const csv  = cols.join(',') + '\n' + ex.join(',');
     const url  = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
     const a    = document.createElement('a'); a.href=url; a.download='template_prediksi.csv'; a.click();
@@ -577,14 +663,14 @@ document.getElementById('csvForm').addEventListener('submit', async function(e) 
                 const bg = riskBg[r.final_prediction]??'#ccc', fg=riskFg[r.final_prediction]??'#000';
                 rows += `<tr>
                     <td style="color:var(--slate);font-size:13px;">${r.row}</td>
-                    <td style="font-weight:500;">${esc(r.input.age)||'—'}</td>
-                    <td>${esc(r.input.gender)||'—'}</td>
+                    <td style="font-weight:500;">${esc(r.input.S8_WordCount)||'—'}</td>
+                    <td>${esc(r.input.S15_LikesCount)||'—'}</td>
                     <td><span style="padding:3px 10px;border-radius:var(--r-full);background:${bg};color:${fg};font-size:12px;font-weight:700;">${riskText[r.final_prediction]??'?'}</span></td>
                     <td style="font-weight:700;color:var(--ink-deep);">${(r.confidence*100).toFixed(2)}%</td>
                     <td><span style="font-size:12px;font-weight:700;color:var(--success);">Berhasil</span></td>
                 </tr>`;
             } else {
-                rows += `<tr style="background:rgba(229,57,53,.04);">
+                rows += `<tr style="background:rgba(196,87,63,.05);">
                     <td style="color:var(--slate);font-size:13px;">${r.row}</td>
                     <td colspan="4" style="font-size:13px;color:var(--critical);">${esc(r.message)}</td>
                     <td><span style="font-size:12px;font-weight:700;color:var(--critical);">Gagal</span></td>
@@ -600,13 +686,13 @@ document.getElementById('csvForm').addEventListener('submit', async function(e) 
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <span style="padding:4px 12px;border-radius:var(--r-full);background:var(--surface-soft);border:1px solid var(--hairline-soft);font-size:13px;font-weight:700;color:var(--ink);">${json.total} baris</span>
-                    <span style="padding:4px 12px;border-radius:var(--r-full);background:rgba(66,183,42,.1);font-size:13px;font-weight:700;color:var(--success);">${ok} berhasil</span>
-                    ${fail>0?`<span style="padding:4px 12px;border-radius:var(--r-full);background:rgba(229,57,53,.08);font-size:13px;font-weight:700;color:var(--critical);">${fail} gagal</span>`:''}
+                    <span style="padding:4px 12px;border-radius:var(--r-full);background:rgba(62,142,94,.12);font-size:13px;font-weight:700;color:var(--success);">${ok} berhasil</span>
+                    ${fail>0?`<span style="padding:4px 12px;border-radius:var(--r-full);background:rgba(196,87,63,.10);font-size:13px;font-weight:700;color:var(--critical);">${fail} gagal</span>`:''}
                 </div>
             </div>
             <div class="table-container mb-4">
                 <table class="table mb-0">
-                    <thead><tr><th>#</th><th>Umur</th><th>Gender</th><th>Hasil Risiko</th><th>Confidence</th><th>Status</th></tr></thead>
+                    <thead><tr><th>#</th><th>Jumlah kata</th><th>Like</th><th>Hasil</th><th>Confidence</th><th>Status</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>

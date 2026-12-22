@@ -1,0 +1,204 @@
+{
+  "RF": {
+    "accuracy": 0.9728036261831756,
+    "precision": 0.9736565565452115,
+    "recall": 0.9728036261831756,
+    "f1_score": 0.972122569259725,
+    "confusion_matrix": [
+      [
+        2805,
+        2,
+        0
+      ],
+      [
+        20,
+        3521,
+        6
+      ],
+      [
+        0,
+        176,
+        971
+      ]
+    ],
+    "cv_score": 0.9661142857142856,
+    "best_params": {
+      "max_depth": 20,
+      "min_samples_leaf": 1,
+      "min_samples_split": 5,
+      "n_estimators": 300
+    },
+    "n_features": 24,
+    "fs_method": null,
+    "features": [
+      "age",
+      "education_level",
+      "sleep_hours",
+      "physical_activity_hours_per_week",
+      "screen_time_hours_per_day",
+      "social_support_score",
+      "work_stress_level",
+      "academic_pressure_level",
+      "job_satisfaction_score",
+      "financial_stress_level",
+      "working_hours_per_week",
+      "anxiety_score",
+      "depression_score",
+      "stress_level",
+      "mood_swings_frequency",
+      "concentration_difficulty_level",
+      "panic_attack_history",
+      "family_history_mental_illness",
+      "previous_mental_health_diagnosis",
+      "therapy_history",
+      "substance_use",
+      "gender_freq_encoded",
+      "marital_status_freq_encoded",
+      "employment_status_freq_encoded"
+    ]
+  },
+  "RF+FS": {
+    "accuracy": 0.9932009065457938,
+    "precision": 0.9932338515043101,
+    "recall": 0.9932009065457938,
+    "f1_score": 0.9931685177341608,
+    "confusion_matrix": [
+      [
+        2807,
+        0,
+        0
+      ],
+      [
+        8,
+        3536,
+        3
+      ],
+      [
+        0,
+        40,
+        1107
+      ]
+    ],
+    "cv_score": 0.9915428571428571,
+    "best_params": {
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "n_estimators": 300
+    },
+    "n_features": 9,
+    "fs_method": "fisher",
+    "features": [
+      "panic_attack_history",
+      "anxiety_score",
+      "depression_score",
+      "sleep_hours",
+      "family_history_mental_illness",
+      "social_support_score",
+      "work_stress_level",
+      "financial_stress_level",
+      "physical_activity_hours_per_week"
+    ]
+  },
+  "XGB": {
+    "accuracy": 0.9994667377682975,
+    "precision": 0.9994673384579419,
+    "recall": 0.9994667377682975,
+    "f1_score": 0.99946642229413,
+    "confusion_matrix": [
+      [
+        2807,
+        0,
+        0
+      ],
+      [
+        0,
+        3547,
+        0
+      ],
+      [
+        0,
+        4,
+        1143
+      ]
+    ],
+    "cv_score": 0.9989714285714285,
+    "best_params": {
+      "learning_rate": 0.2,
+      "max_depth": 3,
+      "n_estimators": 300,
+      "subsample": 0.8
+    },
+    "n_features": 24,
+    "fs_method": null,
+    "features": [
+      "age",
+      "education_level",
+      "sleep_hours",
+      "physical_activity_hours_per_week",
+      "screen_time_hours_per_day",
+      "social_support_score",
+      "work_stress_level",
+      "academic_pressure_level",
+      "job_satisfaction_score",
+      "financial_stress_level",
+      "working_hours_per_week",
+      "anxiety_score",
+      "depression_score",
+      "stress_level",
+      "mood_swings_frequency",
+      "concentration_difficulty_level",
+      "panic_attack_history",
+      "family_history_mental_illness",
+      "previous_mental_health_diagnosis",
+      "therapy_history",
+      "substance_use",
+      "gender_freq_encoded",
+      "marital_status_freq_encoded",
+      "employment_status_freq_encoded"
+    ]
+  },
+  "XGB+FS": {
+    "accuracy": 0.9998666844420744,
+    "precision": 0.9998667220169215,
+    "recall": 0.9998666844420744,
+    "f1_score": 0.9998666647669928,
+    "confusion_matrix": [
+      [
+        2807,
+        0,
+        0
+      ],
+      [
+        0,
+        3547,
+        0
+      ],
+      [
+        0,
+        1,
+        1146
+      ]
+    ],
+    "cv_score": 0.9993714285714287,
+    "best_params": {
+      "learning_rate": 0.2,
+      "max_depth": 3,
+      "n_estimators": 300,
+      "subsample": 0.8
+    },
+    "n_features": 9,
+    "fs_method": "fisher",
+    "features": [
+      "panic_attack_history",
+      "anxiety_score",
+      "depression_score",
+      "sleep_hours",
+      "family_history_mental_illness",
+      "social_support_score",
+      "work_stress_level",
+      "financial_stress_level",
+      "physical_activity_hours_per_week"
+    ]
+  }
+}

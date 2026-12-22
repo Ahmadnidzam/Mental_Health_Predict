@@ -1,27 +1,121 @@
-# Mental Health Risk Prediction Web
+# Knowledge-Sharing Post Classification Web
 
-Sistem web untuk prediksi tingkat risiko kesehatan mental (Rendah / Sedang / Tinggi) berbasis pemilihan model tunggal dari 6 opsi machine learning klasik: **KNN**, **KNN + HPO**, **SVM**, **SVM + HPO**, **Decision Tree**, dan **Decision Tree + HPO**.
+Aplikasi web machine learning untuk mengklasifikasikan postingan Facebook panjang berbahasa Indonesia sebagai
+**konten berbagi pengetahuan (KSC)** atau **bukan (NKSC)** dari 21 fitur Theory of Planned Behavior (TPB).
+Tugas Besar mata kuliah **Ilmu Data Lanjut (GCK3CAB3)** dengan tiga komponen utama:
+**optimasi hyperparameter**, **seleksi fitur**, dan **model deployment**.
 
-Dibangun dengan Laravel 12 (PHP) di sisi backend, scikit-learn (Python) untuk inferensi ML, dan Bootstrap 5 di sisi frontend.
+**Dataset:** [Anonymized TPB-Based Feature Matrix from Lengthy Indonesian Facebook Posts for Knowledge-Sharing Classification](https://doi.org/10.17632/6y6fgjcysj.1)
+oleh Yuliazmi, D. Purwitasari, C. B. P. Putra, A. B. Raharjo, S. Sumpeno, M. H. Purnomo (ITS & Universitas Budi Luhur,
+Mendeley Data, 2026), lisensi CC BY 4.0. Paper terkait: Yuliazmi dkk., "Knowledge-Sharing Behavior on Facebook Using
+Theory of Planned Behavior", *International Journal of Intelligent Engineering and Systems*, 2026.
+
+- **Data nyata dari Indonesia**: 1.841 postingan panjang (≥ 5 kalimat) dari 81 pengguna Facebook yang memberi
+  persetujuan lewat survei (postingan Des 2019 – Apr 2021). Teks asli tidak dirilis; yang tersedia matriks fitur turunan.
+- File `anonymized_features_S1_S21.csv`: `post_index`, `anon_user_id`, `S1`–`S21`, `label_KSC` (NKSC = 0: 1.307 baris,
+  KSC = 1: 534 baris). Tidak ada nilai kosong; `S18_MediaPresence` berupa True/False (dikonversi ke 0/1).
+- Fitur dikelompokkan per komponen TPB: **Attitude** (S1 Gender, S2 Age, S3 Job, S4 Education, S5 NumSocialMedia,
+  S6 TotalFBPosts, S7 LengthyFBPosts, S8 WordCount, S9 SentenceCount), **Subjective Norm** (S10 DominantEmotion,
+  S11 DominantSentiment, S12 PostType, S13 PostingTime, S14 PostingDay, S15 LikesCount, S16 CommentsCount),
+  **Perceived Behavioral Control** (S17 COVIDPeriod, S18 MediaPresence, S19 TopicCategory, S20 MutualFriendshipType,
+  S21 TaggedFriends). Fitur kategorik sudah berupa kode numerik; arti tiap kode tidak dirilis di dataset.
+
+Dua algoritma dipakai, masing-masing dalam dua varian:
+
+| Key | Model | Fitur |
+|---|---|---|
+| `rf_base` | Random Forest + HPO | semua 21 fitur (baseline) |
+| `rf_fs` | Random Forest + FS + HPO | fitur hasil seleksi |
+| `xgb_base` | XGBoost + HPO | semua 21 fitur (baseline) |
+| `xgb_fs` | XGBoost + FS + HPO | fitur hasil seleksi |
+
+Dibangun dengan Laravel 12 (PHP), Python (scikit-learn, XGBoost) untuk training dan inferensi, serta Bootstrap 5.
 
 ## Fitur
 
-Halaman beranda yang menampilkan ringkasan dataset dan model dengan akurasi tertinggi. Form prediksi 24 fitur input yang dikelompokkan jadi lima section (demografi, gaya hidup, pekerjaan/akademik, indikator kesehatan, riwayat medis) dan pengguna memilih salah satu dari 6 model. Halaman riwayat berisi semua prediksi yang pernah dilakukan beserta detail per record. Halaman info model menampilkan metrik tiap algoritma (accuracy, precision, recall, F1) dengan progress bar dan accordion penjelasan tiap algoritma. Halaman tentang berisi visi-misi, tech stack, dan disclaimer medis.
+- **Prediksi**: form 21 input (dikelompokkan per komponen TPB) atau upload CSV untuk prediksi massal;
+  pengguna memilih salah satu dari 4 model.
+- **Riwayat**: semua prediksi pengguna beserta detail per record.
+- **Info Model**: metrik test set (accuracy, precision, recall, F1), tabel baseline vs seleksi fitur,
+  fitur terpilih, grafik skor CV vs jumlah fitur per metode FS, dan peringkat fitur.
+- **Panel admin**: kelola user dan prediksi, ekspor data, serta versi model (approve/tolak hasil retrain,
+  pilih versi aktif per model).
+- **Retrain otomatis**: setiap kelipatan `RETRAIN_EVERY` prediksi, data prediksi digabung ke dataset dan model
+  dilatih ulang di queue. Hasilnya menjadi versi *pending* yang harus di-approve admin.
 
-Data flow: form di-submit via AJAX, Laravel validasi 24 input, lalu memanggil script Python `predict.py` via Symfony Process. Script tersebut me-load model `.pkl` sesuai pilihan user, plus scaler dan encoders, melakukan preprocessing, lalu mengembalikan JSON berisi prediksi dan confidence. Laravel menyimpan ke tabel `predictions` bersama `selected_model` dan menampilkan hasil di browser.
+## Pipeline ML
+
+Implementasi: `storage/models/train_models.py` + `storage/models/feature_selection.py`.
+
+1. **Persiapan**: `post_index` dibuang; `anon_user_id` tidak dipakai sebagai fitur (hanya grup untuk evaluasi
+   lintas pengguna); `S18_MediaPresence` True/False → 1/0. Tidak ada nilai kosong. Total 21 fitur.
+2. **Split** stratified 70:30 (`random_state=0`), `StandardScaler` di-fit pada data train. Semua baris dipakai.
+3. **Seleksi fitur** (filter method, diimplementasikan dengan numpy/sklearn, dihitung hanya dari data train):
+   Fisher Score, ReliefF, Chi-Square (setelah MinMax), F-Score (ANOVA), dan mRMR
+   (relevansi mutual information dikurangi rata-rata |korelasi| dengan fitur terpilih).
+4. **Pencarian jumlah fitur**: untuk tiap algoritma × metode FS × k = 1..21, `GridSearchCV` grid kecil
+   (scoring `recall_weighted`, 3-fold) pada top-k fitur. Kombinasi (metode, k) dipilih dari **skor CV**,
+   bukan skor test, agar data test tidak ikut memengaruhi pemilihan model.
+5. **Tuning akhir**: kombinasi terbaik dan baseline dituning ulang dengan grid penuh (5-fold).
+6. **AUC lintas pengguna**: tiap model final dievaluasi ulang dengan `StratifiedGroupKFold` (k = 5, grup =
+   `anon_user_id`), sehingga postingan dari pengguna yang sama tidak pernah ada di train dan test sekaligus.
+   Disimpan sebagai `cross_user_auc` di `metrics.json`.
+
+| Algoritma | Grid akhir |
+|---|---|
+| Random Forest | `n_estimators` [100, 200, 300], `max_depth` [None, 10, 20], `min_samples_split` [2, 5], `min_samples_leaf` [1, 2] |
+| XGBoost | `n_estimators` [100, 200, 300], `max_depth` [3, 5, 7], `learning_rate` [0.05, 0.1, 0.2], `subsample` [0.8, 1.0] |
+
+Output di folder versi (`storage/models/versions/<id>/`): `scaler.pkl`,
+`feature_columns.pkl`, `{rf,xgb}_{base,fs}_model.pkl` (dict `{"estimator", "features"}`),
+`metrics.json`, `fs_results.json` (kurva skor & peringkat fitur, dibaca halaman Info Model), dan
+`schema.json` (penanda dataset; versi yang dilatih dari dataset lain, termasuk dataset kesehatan mental
+sebelumnya, tidak bisa diaktifkan).
+
+## Hasil (1.841 postingan, test set 553 postingan)
+
+Metrik precision/recall/F1 adalah *weighted average*. AUC lintas pengguna = rata-rata ± simpangan baku 5 fold
+`StratifiedGroupKFold`.
+
+| Model | Metode FS | Jumlah fitur | Accuracy | Precision | Recall | F1 | AUC lintas pengguna |
+|---|---|---|---|---|---|---|---|
+| Random Forest | – | 21 | 75.41% | 73.58% | 75.41% | 72.97% | 0.585 ± 0.048 |
+| Random Forest + FS | Chi-Square | 6 | 74.68% | 72.66% | 74.68% | 72.37% | 0.577 ± 0.037 |
+| XGBoost | – | 21 | 74.50% | 72.36% | 74.50% | 71.49% | 0.608 ± 0.041 |
+| XGBoost + FS | Fisher Score | 11 | 77.22% | 75.87% | 77.22% | 75.71% | 0.598 ± 0.032 |
+
+Empat dari lima metode FS (Fisher, Chi-Square, F-Score, mRMR) menempatkan `S6_TotalFBPosts` di peringkat pertama;
+Fisher dan F-Score diikuti `S7_LengthyFBPosts`, `S8_WordCount`, `S9_SentenceCount`. ReliefF berbeda sendiri
+(`S14_PostingDay`, `S11_DominantSentiment`, …). XGBoost + FS adalah model terbaik dengan 11 dari 21 fitur.
+
+**Catatan penting:** baseline kelas mayoritas (selalu menebak NKSC) sudah 71%, jadi peningkatan model sebenarnya
+moderat. AUC lintas pengguna hanya sekitar 0,58–0,61: model banyak memanfaatkan fitur profil pengguna (S1–S7) yang
+sama untuk semua postingan seorang pengguna, sehingga kinerja pada pengguna baru jauh lebih rendah daripada split acak.
+Training penuh memakan waktu sekitar 2 menit di laptop.
 
 ## Stack
 
 - **Backend**: Laravel 12, PHP 8.2+
-- **Database**: MySQL 5.7+ / MariaDB (default), SQLite (alternatif)
-- **ML**: Python 3.8+, scikit-learn, pandas, numpy
-- **Frontend**: Blade + Bootstrap 5.3 + Bootstrap Icons
-- **Integrasi PHP-Python**: Symfony Process
-- **Serialisasi model**: pickle (Python standard library, bukan joblib)
+- **Database**: MySQL / MariaDB (default), SQLite (alternatif)
+- **ML**: Python 3.10+, scikit-learn, XGBoost, pandas, numpy
+- **Frontend**: Blade + Bootstrap 5.3 + Bootstrap Icons + Chart.js
+- **Integrasi PHP–Python**: `proc_open`, JSON lewat stdin/stdout
+- **Serialisasi model**: pickle
 
 ## Prasyarat
 
-PHP >= 8.2, Composer 2, MySQL atau MariaDB, Python 3.8+, Node.js opsional. Untuk Windows, Python sebaiknya install dari python.org (bukan dari Microsoft Store) supaya tidak ketemu masalah stub yang aneh saat dipanggil dari PHP.
+PHP >= 8.2, Composer 2, MySQL atau MariaDB, Python 3.10+. Di Windows, install Python dari python.org
+(bukan Microsoft Store) agar tidak bermasalah saat dipanggil dari PHP.
+
+## Cara Cepat (Windows + XAMPP)
+
+1. Install [XAMPP](https://www.apachefriends.org/) (PHP 8.2+) dan [Python 3.10+](https://www.python.org/downloads/) (centang *Add to PATH*).
+2. Buka XAMPP Control Panel, **Start MySQL**.
+3. Clone repo ini, lalu **double-click `jalankan.bat`**.
+
+Run pertama: memasang yang belum ada saja (Composer/`vendor`, library ML Python ke `.venv`; yang sudah
+terpasang dipakai langsung), membuat `.env` dan database `mental_health_db`, lalu melatih model (sekitar 2 menit). Run berikutnya langsung membuka http://127.0.0.1:8000. Login admin memakai
+`ADMIN_EMAIL` / `ADMIN_PASSWORD` di `.env`.
 
 ## Cara Setup
 
@@ -30,135 +124,125 @@ PHP >= 8.2, Composer 2, MySQL atau MariaDB, Python 3.8+, Node.js opsional. Untuk
 git clone <repo-url> mental-health-prediction
 cd mental-health-prediction
 
-# 2. Install dependencies PHP
+# 2. Dependencies
 composer install
+pip install -r storage/models/requirements.txt
 
-# 3. Install dependencies Python
-pip install scikit-learn numpy pandas
-
-# 4. Setup environment
+# 3. Environment
 cp .env.example .env
 php artisan key:generate
 ```
 
-Lalu edit `.env`. Dua hal yang **wajib** disesuaikan:
+Edit `.env`, minimal:
 
 ```env
-DB_DATABASE=mental_health_db          # nama database Anda
+DB_DATABASE=mental_health_db
 DB_USERNAME=root
 DB_PASSWORD=
 
 PYTHON_PATH=C:/Users/NAMA/AppData/Local/Programs/Python/Python311/python.exe
+
+ADMIN_EMAIL=admin@contoh.test
+ADMIN_PASSWORD=ganti-password-ini
 ```
 
-**Catatan tentang `PYTHON_PATH`**: di Windows wajib pakai path absolut. Jangan tulis `python` saja, sering gagal saat dipanggil dari PHP/XAMPP karena resolusi PATH-nya beda. Cara cek path Python Anda di PowerShell: `where.exe python`. Pakai forward slash atau double backslash di .env.
+`PYTHON_PATH` di Windows wajib path absolut (cek dengan `where.exe python` di PowerShell), pakai forward slash.
 
 ```bash
-# 5. Buat database (lewat phpMyAdmin atau MySQL CLI)
+# 4. Database
 mysql -u root -e "CREATE DATABASE mental_health_db;"
-
-# 6. Migrate
 php artisan migrate
+php artisan db:seed            # membuat akun admin dari ADMIN_* di .env
 
-# 7. Train model (~ 1-2 menit di subsample 10k baris)
-python storage/models/train_models.py
+# 5. Training + aktifkan model (sekitar 2 menit, memakai semua baris)
+php artisan models:seed-base
 
-# 8. Seed metrik ke database
-php artisan db:seed --class=ModelMetricSeeder
-
-# 9. Jalankan server
-php artisan serve
+# 6. Jalankan
+php artisan serve              # tambahkan --port=8010 bila port 8000 terpakai
+php artisan queue:work         # di terminal lain, untuk retrain otomatis
 ```
 
-Buka http://localhost:8000 di browser.
+`models:seed-base` menjalankan `train_models.py`, membuat versi model baru, mengaktifkannya untuk keempat
+model, dan mengisi tabel `model_metrics`. Gunakan `--force` untuk melatih ulang bila sudah ada versi aktif.
 
-### Training dengan full dataset
-
-Default training pakai stratified subsample 10.000 baris untuk efisiensi. Untuk pakai full dataset (25.000 baris, SVM jadi beberapa menit):
+### Menjalankan training secara manual
 
 ```bash
-# Linux/Mac
-MAX_TRAIN_ROWS=25000 python storage/models/train_models.py
-
-# Windows PowerShell
-$env:MAX_TRAIN_ROWS="25000"; python storage/models/train_models.py
-
-# Windows cmd
-set MAX_TRAIN_ROWS=25000 && python storage/models/train_models.py
+python storage/models/train_models.py --output-dir <folder> --base-only
 ```
+
+Opsi: `--max-rows N` (subsample untuk uji cepat; default semua baris), `--search-cv` (default 3),
+`--final-cv` (default 5).
+
+### Notebook
+
+`notebooks/tubes_ksc_rf_xgb.ipynb` berisi langkah yang sama dengan `train_models.py` (grid dan
+`random_state` sama, jadi angkanya sama dengan web), ditambah EDA, classification report, confusion
+matrix, pembanding tebakan mayoritas, dan kesimpulan. Bisa dijalankan di Colab atau lokal.
+
+### Retrain tanpa batas waktu
+
+Training bisa lebih dari 10 menit, jadi `RetrainModelsJob::$timeout = 0` dan worker dijalankan dengan
+`--timeout=0`. Set `DB_QUEUE_RETRY_AFTER=86400` di `.env` agar job yang masih berjalan tidak diambil ulang.
 
 ## Struktur Folder Penting
 
 ```
-mental-health-prediction/
-├── app/Http/Controllers/
-│   ├── HomeController.php
-│   ├── PredictionController.php       <- Validasi + spawn Python
-│   ├── HistoryController.php
-│   └── ModelController.php
-├── app/Models/
-│   ├── Prediction.php                 <- Tabel predictions
-│   └── ModelMetric.php                <- Tabel model_metrics
-├── database/
-│   ├── migrations/
-│   │   ├── 2026_04_27_000001_create_predictions_table.php
-│   │   └── 2026_04_27_000002_create_model_metrics_table.php
-│   └── seeders/ModelMetricSeeder.php  <- Baca train_results.json
-├── resources/views/
-│   ├── layouts/app.blade.php
-│   ├── home, predict, history, model-info, about (.blade.php)
-├── routes/web.php
+├── app/
+│   ├── Http/Controllers/
+│   │   ├── PredictionController.php      <- validasi input + panggil predict.py
+│   │   ├── ModelController.php           <- halaman Info Model (metrics + fs_results.json)
+│   │   └── Admin/                        <- dashboard, user, prediksi, versi model, ekspor
+│   ├── Jobs/RetrainModelsJob.php         <- retrain otomatis di queue
+│   ├── Console/Commands/SeedBaseModel.php <- php artisan models:seed-base
+│   └── Services/ModelVersionManager.php  <- key model, versi aktif, active_version.json
+├── resources/views/                      <- home, predict, history, model-info, about, admin/
 ├── storage/models/
-│   ├── data/mental_health_risk_dataset.csv  <- Dataset training
-│   ├── train_models.py                <- Script training 6 model
-│   ├── predict.py                     <- Script inferensi (dipanggil tiap prediksi)
-│   └── *.pkl                          <- Model artifacts (di-gitignore)
-└── .env
+│   ├── data/anonymized_features_S1_S21.csv
+│   ├── feature_selection.py              <- 5 metode seleksi fitur
+│   ├── train_models.py                   <- seleksi fitur + HPO RF & XGBoost
+│   ├── predict.py                        <- inferensi (dipanggil tiap prediksi)
+│   ├── active_version.json               <- pointer versi aktif per model
+│   ├── versions/<id>/                    <- artifact per versi model
+│   └── versions_legacy/                  <- artifact KNN/SVM/DT semester sebelumnya
+├── notebooks/tubes_ksc_rf_xgb.ipynb      <- notebook eksperimen (dataset KSC)
+└── plan/                                 <- PRD
 ```
 
 ## Tabel Database
 
-`predictions` — menyimpan setiap hasil prediksi beserta input fitur dalam JSON, model terpilih, final prediction, dan confidence.
-
-`model_metrics` — menyimpan metrik training tiap algoritma. Di-seed dari `storage/models/train_results.json`.
-
-## Performa Model (subsample 10k)
-
-| Algoritma | Accuracy | Precision | Recall | F1-Score |
-|-----------|----------|-----------|--------|----------|
-| K-Nearest Neighbors | 67.91% | 72.87% | 67.91% | 63.02% |
-| K-Nearest Neighbors + HPO | 68.18% | 73.08% | 68.18% | 63.23% |
-| Support Vector Machine | 81.76% | 81.88% | 81.76% | 81.73% |
-| Support Vector Machine + HPO | 81.76% | 81.88% | 81.76% | 81.73% |
-| Decision Tree | 99.26% | 99.25% | 99.26% | 99.25% |
-| Decision Tree + HPO | 99.59% | 99.59% | 99.59% | 99.59% |
-
-Catatan: Decision Tree mendominasi karena dataset ini punya threshold-rule yang relatif jelas. Untuk evaluasi yang lebih realistis, pertimbangkan training dengan full dataset dan eksperimen dengan `max_depth` yang lebih kecil agar tidak overfit.
+- `predictions`: input fitur (JSON), model terpilih, hasil prediksi, dan confidence.
+- `model_versions`: setiap hasil training/retrain beserta metrik dan statusnya (pending/active/archived/rejected).
+- `active_models`: versi yang dipakai tiap model (`rf_base`, `rf_fs`, `xgb_base`, `xgb_fs`).
+- `model_metrics`: metrik versi aktif yang ditampilkan di web.
 
 ## Troubleshooting Khusus Windows
 
-**`WinError 10106 - service provider could not be loaded`** saat prediction. Penyebab: PHP/XAMPP saat spawn Python tidak meneruskan PATH yang berisi `C:\Windows\System32`, sehingga Python gagal load DLL Winsock. **Sudah otomatis di-handle** oleh `PredictionController` yang meng-inject env lengkap saat spawn. Kalau masih muncul, pastikan `PYTHON_PATH` di .env adalah path absolut ke `python.exe` (bukan stub Microsoft Store).
+**`WinError 10106 - service provider could not be loaded`** saat prediksi: PHP/XAMPP tidak meneruskan PATH
+saat spawn Python. Sudah ditangani di `PredictionController`; bila masih muncul, pastikan `PYTHON_PATH` path
+absolut ke `python.exe`.
 
-**`'cmd' is not recognized`**. Sama penyebabnya — fix di atas otomatis menyelesaikan ini juga.
+**`No module named 'sklearn'` / `'xgboost'`**: `pip install -r storage/models/requirements.txt` dengan pip
+milik Python yang ditunjuk `PYTHON_PATH`.
 
-**`predict.py` tidak ditemukan**. Pastikan menjalankan `php artisan serve` dari root project, dan file `storage/models/predict.py` ada (file ini di-commit, bukan di-gitignore).
+**`Tidak ada model aktif. Jalankan models:seed-base.`**: belum ada versi model aktif; jalankan
+`php artisan models:seed-base`.
 
-**`No module named 'sklearn'`**. Install: `pip install scikit-learn pandas numpy`. Pastikan pip yang dipakai sama dengan Python yang ditunjuk `PYTHON_PATH`.
+**Database hilang setelah update XAMPP**: buat ulang database, `php artisan migrate`, `php artisan db:seed`,
+lalu `php artisan models:seed-base`.
 
-**Database migration gagal di MySQL**. Cek `DB_DATABASE` di .env sudah dibuat di MySQL. `php artisan config:clear` setelah edit .env.
+**Database migration gagal**: pastikan database di `DB_DATABASE` sudah dibuat, lalu `php artisan config:clear`.
 
 ## Tim Pengembang
 
-Project akademik oleh:
-
-- **Ahmad Nidzomunnashil** &mdash; NIM 607012400122
-- **Vikry Achmad Sonjaya** &mdash; NIM 607012400001
-- **Mardini Dwi Putri** &mdash; NIM 607012430015
+- **Ahmad Nidzomunnashil**: NIM 607012400122
+- **Mardini Dwi Putri**: NIM 607012430015
 
 ## Disclaimer
 
-Hasil prediksi sistem ini bersifat **edukatif dan referensi**. Bukan diagnosis medis. Jangan menggantikan konsultasi profesional kesehatan mental.
+Hasil prediksi sistem ini bersifat **edukatif dan referensi**. Model dilatih dari 81 pengguna Facebook Indonesia
+(data 2019–2021) dan kinerjanya turun tajam untuk pengguna di luar data latih (lihat AUC lintas pengguna).
 
 ## Lisensi
 
-MIT. Silakan gunakan, modifikasi, dan distribusikan.
+MIT.

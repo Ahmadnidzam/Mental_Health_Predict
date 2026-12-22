@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         // Membuat admin default dari kredensial .env
         $this->call(AdminUserSeeder::class);
 
-        // Memuat metrik model dari storage/models/train_results.json
-        $this->call(ModelMetricSeeder::class);
+        // Metrik model diisi otomatis saat versi model diaktifkan
+        // (php artisan models:seed-base -> ModelVersionManager::activateAll).
     }
 }

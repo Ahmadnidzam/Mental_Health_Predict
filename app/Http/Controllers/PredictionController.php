@@ -4,27 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Jobs\RetrainModelsJob;
 use App\Models\Prediction;
+use App\Services\ModelVersionManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class PredictionController extends Controller
 {
-    private const FEATURE_FIELDS = [
-        'age', 'gender', 'marital_status', 'education_level', 'employment_status',
-        'sleep_hours', 'physical_activity_hours_per_week', 'screen_time_hours_per_day',
-        'social_support_score', 'work_stress_level', 'academic_pressure_level',
-        'job_satisfaction_score', 'financial_stress_level', 'working_hours_per_week',
-        'anxiety_score', 'depression_score', 'stress_level', 'mood_swings_frequency',
-        'concentration_difficulty_level', 'panic_attack_history',
-        'family_history_mental_illness', 'previous_mental_health_diagnosis',
-        'therapy_history', 'substance_use',
-    ];
+    private const FEATURE_FIELDS = Prediction::FEATURE_FIELDS;
 
-    private const ALL_MODELS = ['knn', 'knn_hpo', 'svm', 'svm_hpo', 'dt', 'dt_hpo'];
+    private const ALL_MODELS = ModelVersionManager::ALGO_KEYS;
 
     public function showForm()
     {
@@ -127,8 +120,8 @@ class PredictionController extends Controller
             $header = $firstRow;
             $startRowNum = 2; // baris data mulai dari baris 2
         } else {
-            // Tidak ada header — asumsikan urutan kolom = FEATURE_FIELDS (24 kolom)
-            // Baris pertama adalah data, kolom ke-25 (mental_health_risk) di-ignore
+            // Tidak ada header — asumsikan urutan kolom = FEATURE_FIELDS (21 kolom)
+            // Baris pertama adalah data, kolom ekstra setelahnya di-ignore
             if (count($firstRow) < count(self::FEATURE_FIELDS)) {
                 fclose($handle);
                 return response()->json([
@@ -262,35 +255,33 @@ class PredictionController extends Controller
     }
 
     /**
-     * Aturan validasi 24 fitur — dipakai jalur manual & jalur CSV.
+     * Aturan validasi 21 fitur TPB — dipakai jalur manual & jalur CSV.
+     * Fitur kategorik memakai kode numerik dataset; rentang kode = nilai yang ada di dataset.
      */
     private function featureRules(): array
     {
         return [
-            'age'                              => 'required|numeric|min:1|max:120',
-            'gender'                           => 'required|string|in:Male,Female,Other',
-            'marital_status'                   => 'required|string|in:Single,Married,Divorced',
-            'education_level'                  => 'required|string|in:High School,Bachelor,Master,PhD',
-            'employment_status'                => 'required|string|in:Employed,Unemployed,Self-Employed,Student',
-            'sleep_hours'                      => 'required|numeric|min:0|max:24',
-            'physical_activity_hours_per_week' => 'required|numeric|min:0|max:168',
-            'screen_time_hours_per_day'        => 'required|numeric|min:0|max:24',
-            'social_support_score'             => 'required|integer|min:0|max:10',
-            'work_stress_level'                => 'required|integer|min:0|max:10',
-            'academic_pressure_level'          => 'required|integer|min:0|max:10',
-            'job_satisfaction_score'           => 'required|integer|min:0|max:10',
-            'financial_stress_level'           => 'required|integer|min:0|max:10',
-            'working_hours_per_week'           => 'required|integer|min:0|max:168',
-            'anxiety_score'                    => 'required|integer|min:0|max:10',
-            'depression_score'                 => 'required|integer|min:0|max:10',
-            'stress_level'                     => 'required|integer|min:0|max:10',
-            'mood_swings_frequency'            => 'required|integer|min:0|max:10',
-            'concentration_difficulty_level'   => 'required|integer|min:0|max:10',
-            'panic_attack_history'             => 'required|in:0,1',
-            'family_history_mental_illness'    => 'required|in:0,1',
-            'previous_mental_health_diagnosis' => 'required|in:0,1',
-            'therapy_history'                  => 'required|in:0,1',
-            'substance_use'                    => 'required|in:0,1',
+            'S1_Gender'                => 'required|integer|min:0|max:1',
+            'S2_Age'                   => ['required', Rule::in(['23', '30.5', '38', '45.5', '57.5'])],
+            'S3_Job'                   => 'required|integer|min:0|max:6',
+            'S4_Education'             => 'required|integer|min:0|max:5',
+            'S5_NumSocialMedia'        => 'required|integer|min:1|max:20',
+            'S6_TotalFBPosts'          => 'required|integer|min:1|max:100000',
+            'S7_LengthyFBPosts'        => 'required|integer|min:1|max:100000',
+            'S8_WordCount'             => 'required|integer|min:1|max:100000',
+            'S9_SentenceCount'         => 'required|integer|min:5|max:10000',
+            'S10_DominantEmotion'      => 'required|integer|min:-1|max:5',
+            'S11_DominantSentiment'    => 'required|integer|min:-1|max:2',
+            'S12_PostType'             => 'required|integer|min:0|max:3',
+            'S13_PostingTime'          => 'required|integer|min:0|max:4',
+            'S14_PostingDay'           => 'required|integer|min:0|max:1',
+            'S15_LikesCount'           => 'required|integer|min:0|max:1000000',
+            'S16_CommentsCount'        => 'required|integer|min:0|max:1000000',
+            'S17_COVIDPeriod'          => 'required|integer|min:0|max:1',
+            'S18_MediaPresence'        => 'required|integer|min:0|max:1',
+            'S19_TopicCategory'        => 'required|integer|min:0|max:5',
+            'S20_MutualFriendshipType' => ['required', Rule::in(['0.2', '0.4', '0.6', '0.8', '1', '1.0'])],
+            'S21_TaggedFriends'        => 'required|integer|min:0|max:10000',
         ];
     }
 

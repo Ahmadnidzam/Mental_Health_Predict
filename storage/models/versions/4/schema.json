@@ -1,0 +1,35 @@
+{
+  "dataset": "social_media_screentime_mental_health_2026.csv",
+  "target": "wellbeing_band",
+  "labels": {
+    "Good": 0,
+    "Moderate": 1,
+    "At-risk": 2
+  },
+  "raw_features": [
+    "age",
+    "gender",
+    "occupation",
+    "region",
+    "most_used_platform",
+    "platforms_used_count",
+    "daily_screen_hours",
+    "daily_notifications",
+    "night_time_use",
+    "minutes_to_first_check_after_waking",
+    "primary_purpose",
+    "avg_sleep_hours",
+    "anxiety_score_0to27",
+    "low_mood_score_0to27",
+    "life_satisfaction_1to10",
+    "loneliness_1to10",
+    "self_esteem_1to10",
+    "fomo_1to10",
+    "social_comparison_1to10",
+    "physical_activity_days_per_week",
+    "uses_screen_time_limits",
+    "attempted_digital_detox",
+    "seeks_mental_health_support"
+  ],
+  "sleep_median": 7.0
+}

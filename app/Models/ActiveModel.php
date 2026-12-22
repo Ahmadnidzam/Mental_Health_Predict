@@ -9,7 +9,7 @@ class ActiveModel extends Model
 {
     /**
      * Assignment algoritma -> versi model yang sedang dipakai untuk inferensi.
-     * Satu baris per algoritma (knn, knn_hpo, svm, svm_hpo, dt, dt_hpo).
+     * Satu baris per algoritma (rf_base, rf_fs, xgb_base, xgb_fs).
      */
     protected $fillable = [
         'algorithm',

@@ -25,9 +25,11 @@ class ModelVersionController extends Controller
         ])->latest()->get();
 
         // Keberadaan file .pkl per (versi, algo) untuk status hapus/apply di view.
-        $presence = [];
+        $presence   = [];
+        $compatible = [];
         foreach ($versions as $v) {
-            $presence[$v->id] = $this->manager->presentAlgos($v);
+            $presence[$v->id]   = $this->manager->presentAlgos($v);
+            $compatible[$v->id] = $this->manager->isCompatible($v);
         }
 
         return view('admin.models.index', [
@@ -36,6 +38,7 @@ class ModelVersionController extends Controller
             'algoKeys'    => ModelVersionManager::ALGO_KEYS,
             'metricsKey'  => ModelVersionManager::METRICS_KEY,
             'presence'    => $presence, // [versionId => [algo => bool]]
+            'compatible'  => $compatible, // [versionId => bool] dataset saat ini?
         ]);
     }
 

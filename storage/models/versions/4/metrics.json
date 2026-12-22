@@ -1,38 +1,195 @@
 {
-  "KNN": {
-    "accuracy": 0.6588888888888889,
-    "precision": 0.71386538262188,
-    "recall": 0.6588888888888889,
-    "f1_score": 0.6073769208297929
+  "RF": {
+    "accuracy": 0.9985714285714286,
+    "precision": 0.9985752111965706,
+    "recall": 0.9985714285714286,
+    "f1_score": 0.998568687259069,
+    "confusion_matrix": [
+      [
+        678,
+        0,
+        0
+      ],
+      [
+        0,
+        1130,
+        0
+      ],
+      [
+        0,
+        3,
+        289
+      ]
+    ],
+    "cv_score": 0.9989795918367346,
+    "best_params": {
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "min_samples_split": 2,
+      "n_estimators": 200
+    },
+    "n_features": 23,
+    "fs_method": null,
+    "features": [
+      "age",
+      "platforms_used_count",
+      "daily_screen_hours",
+      "daily_notifications",
+      "night_time_use",
+      "minutes_to_first_check_after_waking",
+      "avg_sleep_hours",
+      "anxiety_score_0to27",
+      "low_mood_score_0to27",
+      "life_satisfaction_1to10",
+      "loneliness_1to10",
+      "self_esteem_1to10",
+      "fomo_1to10",
+      "social_comparison_1to10",
+      "physical_activity_days_per_week",
+      "uses_screen_time_limits",
+      "attempted_digital_detox",
+      "seeks_mental_health_support",
+      "gender_freq_encoded",
+      "occupation_freq_encoded",
+      "region_freq_encoded",
+      "most_used_platform_freq_encoded",
+      "primary_purpose_freq_encoded"
+    ]
   },
-  "KNN+HPO": {
-    "accuracy": 0.6433333333333333,
-    "precision": 0.6548406152170954,
-    "recall": 0.6433333333333333,
-    "f1_score": 0.6189404892011451
+  "RF+FS": {
+    "accuracy": 0.9990476190476191,
+    "precision": 0.9990493016994784,
+    "recall": 0.9990476190476191,
+    "f1_score": 0.9990464036891338,
+    "confusion_matrix": [
+      [
+        678,
+        0,
+        0
+      ],
+      [
+        0,
+        1130,
+        0
+      ],
+      [
+        0,
+        2,
+        290
+      ]
+    ],
+    "cv_score": 0.9995918367346939,
+    "best_params": {
+      "max_depth": null,
+      "min_samples_leaf": 1,
+      "min_samples_split": 5,
+      "n_estimators": 200
+    },
+    "n_features": 4,
+    "fs_method": "relieff",
+    "features": [
+      "anxiety_score_0to27",
+      "daily_screen_hours",
+      "fomo_1to10",
+      "low_mood_score_0to27"
+    ]
   },
-  "SVM": {
-    "accuracy": 0.79,
-    "precision": 0.7902195204322864,
-    "recall": 0.79,
-    "f1_score": 0.790092272497268
+  "XGB": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "confusion_matrix": [
+      [
+        678,
+        0,
+        0
+      ],
+      [
+        0,
+        1130,
+        0
+      ],
+      [
+        0,
+        0,
+        292
+      ]
+    ],
+    "cv_score": 1.0,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "n_estimators": 100,
+      "subsample": 1.0
+    },
+    "n_features": 23,
+    "fs_method": null,
+    "features": [
+      "age",
+      "platforms_used_count",
+      "daily_screen_hours",
+      "daily_notifications",
+      "night_time_use",
+      "minutes_to_first_check_after_waking",
+      "avg_sleep_hours",
+      "anxiety_score_0to27",
+      "low_mood_score_0to27",
+      "life_satisfaction_1to10",
+      "loneliness_1to10",
+      "self_esteem_1to10",
+      "fomo_1to10",
+      "social_comparison_1to10",
+      "physical_activity_days_per_week",
+      "uses_screen_time_limits",
+      "attempted_digital_detox",
+      "seeks_mental_health_support",
+      "gender_freq_encoded",
+      "occupation_freq_encoded",
+      "region_freq_encoded",
+      "most_used_platform_freq_encoded",
+      "primary_purpose_freq_encoded"
+    ]
   },
-  "SVM+HPO": {
-    "accuracy": 0.7777777777777778,
-    "precision": 0.7800783871247051,
-    "recall": 0.7777777777777778,
-    "f1_score": 0.7774028535278366
-  },
-  "DT": {
-    "accuracy": 0.8933333333333333,
-    "precision": 0.8922646059545379,
-    "recall": 0.8933333333333333,
-    "f1_score": 0.8927014444811904
-  },
-  "DT+HPO": {
-    "accuracy": 0.9066666666666666,
-    "precision": 0.9064112941769075,
-    "recall": 0.9066666666666666,
-    "f1_score": 0.9064146387451159
+  "XGB+FS": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "confusion_matrix": [
+      [
+        678,
+        0,
+        0
+      ],
+      [
+        0,
+        1130,
+        0
+      ],
+      [
+        0,
+        0,
+        292
+      ]
+    ],
+    "cv_score": 1.0,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "n_estimators": 100,
+      "subsample": 1.0
+    },
+    "n_features": 7,
+    "fs_method": "fisher",
+    "features": [
+      "anxiety_score_0to27",
+      "daily_screen_hours",
+      "daily_notifications",
+      "fomo_1to10",
+      "avg_sleep_hours",
+      "life_satisfaction_1to10",
+      "low_mood_score_0to27"
+    ]
   }
 }

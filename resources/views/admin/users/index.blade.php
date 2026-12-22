@@ -9,7 +9,7 @@
     <div class="d-flex justify-content-between align-items-start mb-5 flex-wrap gap-3">
         <div>
             <p class="section-label mb-1">Admin</p>
-            <h1 style="font-size:32px; font-weight:500; color:var(--ink-deep); margin:0;">Kelola Pengguna</h1>
+            <h1 style="font-size:clamp(34px,4vw,46px); line-height:1.08; font-weight:400; color:var(--ink-deep); margin:0;">Kelola Pengguna</h1>
         </div>
         <a href="{{ route('admin.dashboard') }}" class="btn btn-ghost btn-sm">
             <i class="bi bi-arrow-left me-1"></i>Dashboard

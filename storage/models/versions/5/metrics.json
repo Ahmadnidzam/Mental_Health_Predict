@@ -1,0 +1,177 @@
+{
+  "RF": {
+    "accuracy": 0.7540687160940326,
+    "precision": 0.7358149865189808,
+    "recall": 0.7540687160940326,
+    "f1_score": 0.7296939379087729,
+    "confusion_matrix": [
+      [
+        360,
+        33
+      ],
+      [
+        103,
+        57
+      ]
+    ],
+    "cross_user_auc": 0.5845968674973421,
+    "cross_user_auc_std": 0.04791777288784876,
+    "cv_score": 0.7368201972672156,
+    "best_params": {
+      "max_depth": 10,
+      "min_samples_leaf": 2,
+      "min_samples_split": 2,
+      "n_estimators": 100
+    },
+    "n_features": 21,
+    "fs_method": null,
+    "features": [
+      "S1_Gender",
+      "S2_Age",
+      "S3_Job",
+      "S4_Education",
+      "S5_NumSocialMedia",
+      "S6_TotalFBPosts",
+      "S7_LengthyFBPosts",
+      "S8_WordCount",
+      "S9_SentenceCount",
+      "S10_DominantEmotion",
+      "S11_DominantSentiment",
+      "S12_PostType",
+      "S13_PostingTime",
+      "S14_PostingDay",
+      "S15_LikesCount",
+      "S16_CommentsCount",
+      "S17_COVIDPeriod",
+      "S18_MediaPresence",
+      "S19_TopicCategory",
+      "S20_MutualFriendshipType",
+      "S21_TaggedFriends"
+    ]
+  },
+  "RF+FS": {
+    "accuracy": 0.7468354430379747,
+    "precision": 0.7266396638554874,
+    "recall": 0.7468354430379747,
+    "f1_score": 0.7237496543097917,
+    "confusion_matrix": [
+      [
+        356,
+        37
+      ],
+      [
+        103,
+        57
+      ]
+    ],
+    "cross_user_auc": 0.5774245332660298,
+    "cross_user_auc_std": 0.036660646450528425,
+    "cv_score": 0.7375803094742557,
+    "best_params": {
+      "max_depth": 10,
+      "min_samples_leaf": 2,
+      "min_samples_split": 5,
+      "n_estimators": 100
+    },
+    "n_features": 6,
+    "fs_method": "chi2",
+    "features": [
+      "S6_TotalFBPosts",
+      "S7_LengthyFBPosts",
+      "S1_Gender",
+      "S3_Job",
+      "S5_NumSocialMedia",
+      "S8_WordCount"
+    ]
+  },
+  "XGB": {
+    "accuracy": 0.7450271247739603,
+    "precision": 0.7236463816418045,
+    "recall": 0.7450271247739603,
+    "f1_score": 0.7148802347513117,
+    "confusion_matrix": [
+      [
+        362,
+        31
+      ],
+      [
+        110,
+        50
+      ]
+    ],
+    "cross_user_auc": 0.6079798569643122,
+    "cross_user_auc_std": 0.04092354305732751,
+    "cv_score": 0.7313968569963503,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "n_estimators": 100,
+      "subsample": 0.8
+    },
+    "n_features": 21,
+    "fs_method": null,
+    "features": [
+      "S1_Gender",
+      "S2_Age",
+      "S3_Job",
+      "S4_Education",
+      "S5_NumSocialMedia",
+      "S6_TotalFBPosts",
+      "S7_LengthyFBPosts",
+      "S8_WordCount",
+      "S9_SentenceCount",
+      "S10_DominantEmotion",
+      "S11_DominantSentiment",
+      "S12_PostType",
+      "S13_PostingTime",
+      "S14_PostingDay",
+      "S15_LikesCount",
+      "S16_CommentsCount",
+      "S17_COVIDPeriod",
+      "S18_MediaPresence",
+      "S19_TopicCategory",
+      "S20_MutualFriendshipType",
+      "S21_TaggedFriends"
+    ]
+  },
+  "XGB+FS": {
+    "accuracy": 0.7721518987341772,
+    "precision": 0.7587435536802626,
+    "recall": 0.7721518987341772,
+    "f1_score": 0.7571165050250995,
+    "confusion_matrix": [
+      [
+        356,
+        37
+      ],
+      [
+        89,
+        71
+      ]
+    ],
+    "cross_user_auc": 0.5979910353558442,
+    "cross_user_auc_std": 0.03196086791933175,
+    "cv_score": 0.7453563780050071,
+    "best_params": {
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "n_estimators": 300,
+      "subsample": 0.8
+    },
+    "n_features": 11,
+    "fs_method": "fisher",
+    "features": [
+      "S6_TotalFBPosts",
+      "S7_LengthyFBPosts",
+      "S8_WordCount",
+      "S9_SentenceCount",
+      "S1_Gender",
+      "S3_Job",
+      "S5_NumSocialMedia",
+      "S4_Education",
+      "S2_Age",
+      "S20_MutualFriendshipType",
+      "S18_MediaPresence"
+    ]
+  }
+}

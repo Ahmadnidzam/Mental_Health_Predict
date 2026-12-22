@@ -1,0 +1,31 @@
+{
+  "dataset": "anonymized_features_S1_S21.csv",
+  "target": "label_KSC",
+  "labels": {
+    "NKSC": 0,
+    "KSC": 1
+  },
+  "raw_features": [
+    "S1_Gender",
+    "S2_Age",
+    "S3_Job",
+    "S4_Education",
+    "S5_NumSocialMedia",
+    "S6_TotalFBPosts",
+    "S7_LengthyFBPosts",
+    "S8_WordCount",
+    "S9_SentenceCount",
+    "S10_DominantEmotion",
+    "S11_DominantSentiment",
+    "S12_PostType",
+    "S13_PostingTime",
+    "S14_PostingDay",
+    "S15_LikesCount",
+    "S16_CommentsCount",
+    "S17_COVIDPeriod",
+    "S18_MediaPresence",
+    "S19_TopicCategory",
+    "S20_MutualFriendshipType",
+    "S21_TaggedFriends"
+  ]
+}

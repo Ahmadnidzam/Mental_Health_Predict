@@ -9,7 +9,7 @@
     <div class="d-flex justify-content-between align-items-start mb-5 flex-wrap gap-3">
         <div>
             <p class="section-label mb-1">Dashboard</p>
-            <h1 style="font-size:32px; font-weight:500; color:var(--ink-deep); margin:0;">Riwayat Prediksi</h1>
+            <h1 style="font-size:clamp(34px,4vw,46px); line-height:1.08; font-weight:400; color:var(--ink-deep); margin:0;">Riwayat Prediksi</h1>
         </div>
         <a href="{{ route('predict.form') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg me-2"></i>Prediksi Baru
@@ -23,19 +23,18 @@
                 <tr>
                     <th>#</th>
                     <th>Tanggal</th>
-                    <th>Umur</th>
-                    <th>Gender</th>
+                    <th>Jumlah kata</th>
+                    <th>Like</th>
                     <th>Model</th>
-                    <th class="text-center">Hasil Risiko</th>
+                    <th class="text-center">Hasil</th>
                     <th class="text-center">Confidence</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
                 @php
-                    $riskLabel = ['Rendah', 'Sedang', 'Tinggi'];
-                    $riskBg    = ['var(--success)', 'var(--warning)', 'var(--critical)'];
-                    $riskFg    = ['#fff', 'var(--ink-deep)', '#fff'];
+                    $riskBg    = ['var(--risk-0-bg)', 'var(--risk-1-bg)', 'var(--risk-2-bg)'];
+                    $riskFg    = ['var(--risk-0-fg)', 'var(--risk-1-fg)', 'var(--risk-2-fg)'];
                 @endphp
 
                 @forelse ($predictions as $pred)
@@ -44,8 +43,8 @@
                             {{ $loop->iteration + ($predictions->currentPage()-1) * $predictions->perPage() }}
                         </td>
                         <td style="font-size:13px; color:var(--charcoal);">{{ $pred->created_at->format('d/m/Y H:i') }}</td>
-                        <td style="font-weight:500;">{{ $pred->input_features['age'] ?? '-' }}</td>
-                        <td style="color:var(--charcoal);">{{ $pred->input_features['gender'] ?? '-' }}</td>
+                        <td style="font-weight:500;">{{ $pred->input_features['S8_WordCount'] ?? '-' }}</td>
+                        <td style="color:var(--charcoal);">{{ $pred->input_features['S15_LikesCount'] ?? '-' }}</td>
                         <td>
                             <span style="font-size:12px; font-weight:700; color:var(--primary); background:var(--primary-soft); padding:4px 10px; border-radius:var(--r-full);">
                                 {{ $pred->model_label }}
@@ -54,7 +53,7 @@
                         <td class="text-center">
                             @php $rv = $pred->final_prediction; @endphp
                             <span style="padding:4px 12px; font-size:12px; font-weight:700; border-radius:var(--r-full); background:{{ $riskBg[$rv] ?? '#ccc' }}; color:{{ $riskFg[$rv] ?? '#000' }};">
-                                {{ $riskLabel[$rv] ?? '?' }}
+                                {{ $pred->final_label }}
                             </span>
                         </td>
                         <td class="text-center" style="font-size:14px; font-weight:700; color:var(--ink-deep);">
@@ -105,14 +104,9 @@
 
 @push('scripts')
 <script>
-const riskBg    = {0:'var(--success)', 1:'var(--warning)', 2:'var(--critical)'};
-const riskFg    = {0:'#fff', 1:'var(--ink-deep)', 2:'#fff'};
-const riskText  = {0:'Rendah', 1:'Sedang', 2:'Tinggi'};
-const modelLabels = {
-    'knn':'K-Nearest Neighbors','knn_hpo':'KNN + HPO',
-    'svm':'Support Vector Machine','svm_hpo':'SVM + HPO',
-    'dt':'Decision Tree','dt_hpo':'Decision Tree + HPO',
-};
+const riskBg    = {0:'var(--risk-0-bg)', 1:'var(--risk-1-bg)', 2:'var(--risk-2-bg)'};
+const riskFg    = {0:'var(--risk-0-fg)', 1:'var(--risk-1-fg)', 2:'var(--risk-2-fg)'};
+const modelLabels = @json(\App\Models\Prediction::$modelLabels);
 
 // Escape agar data tersimpan tidak tersuntik sebagai HTML.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -130,7 +124,7 @@ document.getElementById('detailModal')?.addEventListener('show.bs.modal', async 
         const rv     = data.final_prediction;
         const bg     = riskBg[rv]   ?? '#ccc';
         const fg     = riskFg[rv]   ?? '#000';
-        const label  = riskText[rv] ?? '?';
+        const label  = esc(data.label);
         const mLabel = modelLabels[data.selected_model] ?? (data.selected_model ?? '—');
         const conf   = data.confidence != null ? (data.confidence*100).toFixed(2)+'%' : '—';
 

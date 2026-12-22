@@ -111,7 +111,7 @@ class SeedBaseModel extends Command
 
     private function baseDatasetRowCount(): int
     {
-        $path = storage_path('models/data/mental_health_risk_dataset.csv');
+        $path = storage_path('models/data/' . \App\Models\Prediction::DATASET_FILE);
         if (! File::exists($path)) {
             return 0;
         }
