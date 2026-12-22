@@ -48,3 +48,8 @@ __pycache__/
 
 storage/models/data/*.bak
 /plan/
+/docs/
+
+# Dibuat otomatis oleh jalankan.bat
+/.venv/
+/composer.phar
