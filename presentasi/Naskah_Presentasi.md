@@ -102,11 +102,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- 71% NKSC
-- NKSC (bukan berbagi): 1.307
-- KSC (berbagi pengetahuan): 534
-- 1.841 postingan Facebook panjang
-- 81 pengguna (Des 2019 – Apr 2021)
+- 64% NKSC
+- NKSC (bukan berbagi): 903
+- KSC (berbagi pengetahuan): 505
+- 1.408 postingan (data awal: 1.841)
+- 80 pengguna (revisi: vr291 dengan 433 postingan dikeluarkan)
 - 21 fitur numerik S1–S21
 - 0 missing value
 - Sumber: Yuliazmi dkk. (ITS & Univ. Budi Luhur), Mendeley Data 2026, DOI 10.17632/6y6fgjcysj.1, lisensi CC BY 4.0
@@ -114,7 +114,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Naskah**
 
-> Datasetnya data nyata dari Mendeley Data 2026, disusun peneliti ITS dan Universitas Budi Luhur, lisensi CC BY 4.0. Isinya 1.841 postingan dari 81 pengguna, Desember 2019 sampai April 2021, dengan 21 fitur numerik dan tanpa missing value. Yang penting: kelasnya tidak seimbang, 71 persen NKSC dan 29 persen KSC. Jadi model yang selalu menebak NKSC pun sudah dapat akurasi 71 persen, dan angka ini menjadi batas bawah yang harus dikalahkan.
+> Datasetnya data nyata dari Mendeley Data 2026, disusun peneliti ITS dan Universitas Budi Luhur, lisensi CC BY 4.0. Data awalnya 1.841 postingan dari 81 pengguna, Desember 2019 sampai April 2021. Setelah direvisi, satu pengguna yang punya 433 postingan kami keluarkan, sehingga yang dipakai 1.408 postingan dari 80 pengguna, dengan 21 fitur numerik dan tanpa missing value. Kelasnya masih tidak seimbang, 64 persen NKSC dan 36 persen KSC. Jadi model yang selalu menebak NKSC pun sudah dapat akurasi 64 persen, dan angka ini menjadi batas bawah yang harus dikalahkan.
 
 ---
 
@@ -170,7 +170,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 - Load Data
 - Mount Google Drive atau upload file CSV
 - Cek Kualitas
-- 0 missing value, 1 duplikat, 81 pengguna
+- Keluarkan vr291; 0 missing value, 80 pengguna
 - Split & Scaling
 - Stratified 70:30, StandardScaler di-fit pada train
 - Ranking Fitur
@@ -182,7 +182,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 - Evaluasi & Simpan
 - Uji test, AUC lintas pengguna, simpan .pkl
 - Anti-leakage k dipilih dari skor CV, bukan skor test
-- notebooks/tubes_ksc_rf_xgb.ipynb  ·  jalan di Google Colab maupun lokal  ·  angka identik dengan web (random_state = 0)
+- notebooks/tubes_ksc_rf_xgb.ipynb  ·  jalan di Google Colab maupun lokal  ·  random_state = 0
 
 **Naskah**
 
@@ -195,13 +195,13 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Sel 7 · load dari Google Drive + cek kualitas
+- Sel 7 · sebaran postingan per pengguna + keluarkan vr291
 - Sel 8 · distribusi label
-- Temuan 1.841 × 23 kolom, 0 missing value, 1 duplikat 81 pengguna; median 7 postingan per pengguna (maks 433) Kelas tidak seimbang 71 : 29 → batas bawah akurasi 71%
+- Temuan & revisi 4 dari 81 pengguna punya > 100 postingan: 433, 168, 150, 108 vr291 punya 433 postingan (23,5% data), hanya 6,7% KSC → dikeluarkan Data 1.841 → 1.408 postingan, 80 pengguna, 0 duplikat Rasio kelas 71 : 29 → 64 : 36; batas bawah akurasi 64%
 
 **Naskah**
 
-> Di sel 7, notebook mendeteksi apakah berjalan di Colab. Kalau ya, Google Drive di-mount dan CSV dibaca dari folder ksc; kalau file tidak ada, notebook meminta upload. Lalu dicek kualitasnya: 1.841 baris, 0 missing value, 1 duplikat, 81 pengguna. Sel 8 menunjukkan distribusi label 71 banding 29, yang menjadi batas bawah akurasi.
+> Di sel 7 kami memeriksa berapa postingan yang dimiliki tiap pengguna. Dari 81 pengguna, hanya empat yang punya lebih dari 100 postingan. Yang paling janggal adalah vr291: 433 postingan, hampir seperempat data, dan hanya 6,7 persen yang KSC. Pengguna ini kami keluarkan, sedangkan yang lain tetap dipertahankan. Data menjadi 1.408 postingan dari 80 pengguna, tanpa missing value dan tanpa duplikat. Sel 8 menunjukkan rasio kelas berubah dari 71 banding 29 menjadi 64 banding 36, dan 64 persen ini menjadi batas bawah akurasi.
 
 ---
 
@@ -211,11 +211,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 **Tampil di slide**
 
 - Sel 12 · split stratified 70:30 + StandardScaler
-- Kenapa begini? Stratified: proporsi 71 : 29 sama di train & test Scaler di-fit hanya di train agar test tidak bocor RF & XGBoost tidak butuh scaling; scaling dipakai untuk metode FS berbasis jarak/varians (ReliefF, Fisher) groups = pengguna, untuk uji lintas pengguna
+- Kenapa begini? Stratified: proporsi 64 : 36 sama di train & test Scaler di-fit hanya di train agar test tidak bocor RF & XGBoost tidak butuh scaling; scaling dipakai untuk metode FS berbasis jarak/varians (ReliefF, Fisher) groups = pengguna, untuk uji lintas pengguna
 
 **Naskah**
 
-> Data dibagi 70:30 secara stratified supaya proporsi kelas sama di train dan test: 1.288 dan 553 baris. StandardScaler hanya di-fit pada train agar informasi test tidak bocor. Random Forest dan XGBoost sebenarnya tidak butuh scaling karena berbasis pohon, tetapi metode seleksi fitur seperti ReliefF dan Fisher memakai jarak dan varians, sehingga scaling tetap kami lakukan.
+> Data dibagi 70:30 secara stratified supaya proporsi kelas sama di train dan test: 985 dan 423 baris. StandardScaler hanya di-fit pada train agar informasi test tidak bocor. Random Forest dan XGBoost sebenarnya tidak butuh scaling karena berbasis pohon, tetapi metode seleksi fitur seperti ReliefF dan Fisher memakai jarak dan varians, sehingga scaling tetap kami lakukan.
 
 ---
 
@@ -225,11 +225,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 **Tampil di slide**
 
 - Sel 16 · peringkat fitur dari 5 metode (data train)
-- Yang terlihat S6_TotalFBPosts peringkat 1 di 4 dari 5 metode Fisher Score dan F-Score identik (kasus 2 kelas) ReliefF berbeda sendiri: memilih fitur postingan (hari posting, sentimen) Kode 5 metode ditulis sendiri (sel 14), setara skfeature
+- Yang terlihat S9_SentenceCount peringkat 1 di Fisher, F-Score, dan Chi-Square Fisher Score dan F-Score identik (kasus 2 kelas) ReliefF berbeda: mengutamakan profil pengguna (usia, pendidikan, jumlah medsos) S6_TotalFBPosts turun dari peringkat 1 (data awal) ke 3–4 di ketiga metode itu
 
 **Naskah**
 
-> Sel 16 menampilkan peringkat 21 fitur dari lima metode, dihitung dari data train saja. Total postingan Facebook, S6, menjadi peringkat pertama di empat metode. Fisher Score dan F-Score menghasilkan urutan yang sama persis karena untuk dua kelas keduanya setara. ReliefF berbeda sendiri karena memilih fitur tingkat postingan.
+> Sel 16 menampilkan peringkat 21 fitur dari lima metode, dihitung dari data train saja. Jumlah kalimat, S9, menjadi peringkat pertama di Fisher, F-Score, dan Chi-Square. Fisher Score dan F-Score menghasilkan urutan yang sama persis karena untuk dua kelas keduanya setara. ReliefF berbeda karena mengutamakan profil pengguna seperti usia dan pendidikan. Yang menarik, di data awal S6 atau total postingan di peringkat pertama pada empat dari lima metode. Setelah vr291 dikeluarkan posisinya turun, jadi peringkat lama itu ikut terdorong oleh satu pengguna.
 
 ---
 
@@ -238,7 +238,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Diimplementasikan sendiri dengan numpy/sklearn (setara skfeature) 4 dari 5 metode menaruh S6_TotalFBPosts di peringkat 1; ReliefF berbeda sendiri
+- Diimplementasikan sendiri dengan numpy/sklearn (setara skfeature) 3 dari 5 metode menaruh S9_SentenceCount di peringkat 1; ReliefF dan mRMR berbeda
 - Tabel 5 baris: Metode | Prinsip | Top-3 fitur (data train)
 
 **Naskah**
@@ -254,11 +254,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 - Sel 18 · algoritma & grid hyperparameter
 - Sel 20 · loop metode FS × k = 1..21 + GridSearchCV
-- Tahap 1: grid kecil, 3-fold, 2 × 5 × 21 = 210 GridSearchCV k terbaik dipilih dari skor CV (recall_weighted), bukan test RF → Chi-Square k = 6 · XGB → Fisher k = 11
+- Tahap 1: grid kecil, 3-fold, 2 × 5 × 21 = 210 GridSearchCV k terbaik dipilih dari skor CV (recall_weighted), bukan test RF → ReliefF k = 16 · XGB → ReliefF k = 12
 
 **Naskah**
 
-> Bagian ini saya lanjutkan. Di sel 18 kami definisikan algoritma dan dua grid: grid kecil untuk pencarian dan grid penuh untuk tuning akhir. Di sel 20, untuk setiap algoritma, setiap metode seleksi fitur, dan setiap k dari 1 sampai 21, kami jalankan GridSearchCV 3-fold. Totalnya 210 kali, selesai sekitar 70 detik. Kombinasi terbaik dipilih dari skor CV recall_weighted, bukan skor test. Hasilnya Random Forest terbaik dengan Chi-Square 6 fitur, XGBoost dengan Fisher Score 11 fitur.
+> Bagian ini saya lanjutkan. Di sel 18 kami definisikan algoritma dan dua grid: grid kecil untuk pencarian dan grid penuh untuk tuning akhir. Di sel 20, untuk setiap algoritma, setiap metode seleksi fitur, dan setiap k dari 1 sampai 21, kami jalankan GridSearchCV 3-fold. Totalnya 210 kali, selesai sekitar 80 detik. Kombinasi terbaik dipilih dari skor CV recall_weighted, bukan skor test. Hasilnya keduanya terbaik dengan ReliefF: Random Forest memakai 16 fitur dan XGBoost 12 fitur.
 
 ---
 
@@ -267,14 +267,14 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- RF terbaik: Chi-Square, k = 6 (CV 0,7337)
-- XGB terbaik: Fisher Score, k = 11 (CV 0,7337)
+- RF terbaik: ReliefF, k = 16 (CV 0,7046)
+- XGB terbaik: ReliefF, k = 12 (CV 0,6903)
 - Grafik: Random Forest
 - Grafik: XGBoost
 
 **Naskah**
 
-> [Dini] Di grafik kiri, Random Forest mencapai puncak di Chi-Square dengan 6 fitur, skor CV 0,7337. [Ahmad] Di grafik kanan, XGBoost mencapai puncak di Fisher Score dengan 11 fitur, skor yang sama 0,7337. Garis Fisher dan F-Score kami gabung karena identik. ReliefF dan mRMR cenderung lebih rendah dan butuh lebih banyak fitur.
+> [Dini] Di grafik kiri, Random Forest mencapai puncak di ReliefF dengan 16 fitur, skor CV 0,7046. [Ahmad] Di grafik kanan, XGBoost juga mencapai puncak di ReliefF, dengan 12 fitur dan skor 0,6903. Garis Fisher dan F-Score kami gabung karena identik. Selisih antar metode di XGBoost sangat tipis, hanya sekitar 0,003, jadi keunggulan ReliefF di sini kecil.
 
 ---
 
@@ -284,11 +284,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 **Tampil di slide**
 
 - Sel 26 · grid penuh 5-fold + AUC lintas pengguna
-- Hasil tuning Baseline (21 fitur) dan +FS sama-sama dituning grid penuh RF + FS (Chi-Square, 6): S6, S7, S1, S3, S5, S8 · depth 10, 100 trees XGB + FS (Fisher, 11): semua S1–S9 + S20, S18 · lr 0.05, depth 3, 300 trees
+- Hasil tuning Baseline (21 fitur) dan +FS sama-sama dituning grid penuh RF + FS (ReliefF, 16): S1–S12, S16, S17, S18, S20 · depth 10, 300 trees XGB + FS (ReliefF, 12): S1–S8, S12, S17, S18, S20 · lr 0.05, depth 3, 200 trees
 
 **Naskah**
 
-> Di sel 26, kombinasi terbaik dan baseline 21 fitur dituning ulang dengan grid penuh 5-fold. Kami juga menghitung AUC lintas pengguna dengan StratifiedGroupKFold, di mana semua postingan seorang pengguna masuk ke fold yang sama. Parameter terbaik XGBoost + FS adalah learning rate 0,05, max_depth 3, dan 300 pohon. Random Forest + FS memakai max_depth 10 dan 100 pohon.
+> Di sel 26, kombinasi terbaik dan baseline 21 fitur dituning ulang dengan grid penuh 5-fold. Kami juga menghitung AUC lintas pengguna dengan StratifiedGroupKFold, di mana semua postingan seorang pengguna masuk ke fold yang sama. Parameter terbaik XGBoost + FS adalah learning rate 0,05, max_depth 3, dan 200 pohon. Random Forest + FS memakai max_depth 10 dan 300 pohon.
 
 ---
 
@@ -297,15 +297,15 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Data test 553 postingan  ·  F1 = weighted average  ·  baris tersorot = model terbaik
-- 77,22% akurasi XGBoost + FS (+2,7 poin)
-- 11 / 21 fitur cukup untuk model terbaik
-- 44,4% recall KSC, naik dari 31,3%
+- Data test 423 postingan (tanpa vr291)  ·  F1 = weighted average  ·  baris tersorot = akurasi tertinggi
+- 68,56% akurasi XGBoost (+4,5 poin dari tebak mayoritas)
+- 16 / 21 fitur cukup untuk RF, akurasi tetap 68,32%
+- 40,1% recall KSC XGBoost, tertinggi
 - Tabel 5 baris: Model | Metode FS | Fitur | Accuracy | F1 | Recall KSC | AUC lintas user
 
 **Naskah**
 
-> [Ahmad] Pada 553 data test, model terbaik adalah XGBoost + Fisher Score: 11 fitur, akurasi 77,22 persen, F1 75,71 persen, dan recall KSC naik dari 31,3 ke 44,4 persen dibanding XGBoost semua fitur. [Dini] Untuk Random Forest, Chi-Square memangkas fitur dari 21 ke 6, dan akurasinya hanya turun 0,7 poin. Modelnya jauh lebih sederhana dengan performa hampir sama.
+> [Ahmad] Pada 423 data test, akurasi tertinggi adalah XGBoost dengan 21 fitur: akurasi 68,56 persen, F1 66,84 persen, dan recall KSC 40,1 persen. Bedanya dengan Random Forest hanya satu postingan, jadi keduanya praktis setara. XGBoost + FS justru turun ke 65,48 persen, padahal skor CV-nya tertinggi. [Dini] Untuk Random Forest, ReliefF memangkas fitur dari 21 ke 16 dan akurasinya tetap sama, 68,32 persen. Akurasi memang lebih rendah dari versi data awal yang 77 persen, tetapi batas bawahnya juga turun dari 71 ke 64 persen karena pengguna yang mudah ditebak sudah dikeluarkan.
 
 ---
 
@@ -314,14 +314,14 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Sel 30 · classification report XGB + FS & confusion matrix 4 model
+- Sel 30 · classification report XGBoost & confusion matrix 4 model
 - Sel 32 · tebak kelas mayoritas
 - Sel 35 · simpan artefak untuk web
-- XGB + FS menemukan 71 dari 160 postingan KSC (recall 44,4%) vs XGB 50 (31,3%); tebak mayoritas: akurasi 71,07% tapi recall KSC 0%
+- XGBoost menemukan 61 dari 152 postingan KSC (recall 40,1%) vs XGB + FS 55 (36,2%); tebak mayoritas: akurasi 64,07%, recall 0%
 
 **Naskah**
 
-> Sel 30 menampilkan classification report dan confusion matrix keempat model. XGBoost + FS menemukan 71 dari 160 postingan KSC, sedangkan XGBoost baseline 50. Sel 32 adalah pembanding tebak mayoritas: akurasi 71 persen tetapi tidak pernah menemukan KSC. Terakhir sel 35 menyimpan scaler, model, dan metrik sebagai file pickle dan JSON. Inilah artefak yang dipakai web.
+> Sel 30 menampilkan classification report dan confusion matrix keempat model. XGBoost dengan 21 fitur menemukan 61 dari 152 postingan KSC, sedangkan XGBoost + FS 55. Sel 32 adalah pembanding tebak mayoritas: akurasi 64 persen tetapi tidak pernah menemukan KSC. Terakhir sel 35 menyimpan scaler, model, dan metrik sebagai file pickle dan JSON. Format artefak inilah yang dibaca web.
 
 ---
 
@@ -330,13 +330,13 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Baseline mayoritas 71,07%. Model terbaik hanya +6,2 poin di atasnya; lebih dari separuh postingan KSC masih terlewat.
-- Fitur didominasi profil pengguna (S1–S7). Nilainya sama untuk semua postingan seorang pengguna, jadi model sebagian “mengenali pengguna”.
-- AUC lintas pengguna hanya 0,58–0,61. Diuji dengan StratifiedGroupKFold (grup = pengguna): generalisasi ke pengguna baru masih lemah.
+- Baseline mayoritas 64,07%. Model terbaik hanya +4,5 poin di atasnya; sekitar 60% postingan KSC masih terlewat.
+- Seleksi fitur condong ke profil pengguna. 6 dari 7 fitur teratas ReliefF adalah S2–S7, sama untuk semua postingan seorang pengguna: model sebagian “mengenali pengguna”.
+- AUC lintas pengguna hanya 0,59–0,62. Diuji dengan StratifiedGroupKFold (grup = pengguna): generalisasi ke pengguna baru masih lemah.
 
 **Naskah**
 
-> Kami juga perlu jujur soal keterbatasannya. Pertama, model terbaik hanya sekitar 6 poin di atas tebak mayoritas. Kedua, fitur terpilih didominasi profil pengguna, S1 sampai S7, yang nilainya sama untuk semua postingan orang yang sama. Ketiga, saat diuji per pengguna dengan StratifiedGroupKFold, AUC-nya hanya 0,58 sampai 0,61. Jadi kemampuan model pada pengguna baru masih lemah, dan ini keterbatasan dataset yang hanya berisi 81 pengguna.
+> Kami juga perlu jujur soal keterbatasannya. Pertama, model terbaik hanya sekitar 4,5 poin di atas tebak mayoritas. Kedua, fitur teratas ReliefF didominasi profil pengguna, S2 sampai S7, yang nilainya sama untuk semua postingan orang yang sama. Ketiga, saat diuji per pengguna dengan StratifiedGroupKFold, AUC-nya hanya 0,59 sampai 0,62. Jadi kemampuan model pada pengguna baru masih lemah, dan ini keterbatasan dataset yang hanya berisi 80 pengguna.
 
 ---
 
@@ -404,14 +404,14 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Halaman Prediksi · pilihan 4 model (bawaan XGBoost + FS)
+- Halaman Prediksi · pilihan 4 model (bawaan XGBoost + FS) · model versi data awal
 - Teks sama · profil sering posting → NKSC 72,22%
 - Teks sama · profil jarang posting → NKSC 95,37%
 - Isi postingan identik, hanya profil berubah → confidence bergeser: model bergantung pada fitur profil (S6–S7)
 
 **Naskah**
 
-> Di halaman prediksi, pengguna memilih satu dari empat model, defaultnya XGBoost + FS. Di bawah ada temuan menarik: kami memasukkan teks postingan yang sama persis, berisi tips, tapi dengan profil berbeda. Hasilnya tetap NKSC, tetapi confidence-nya bergeser dari 72 ke 95 persen hanya karena profil berubah. Ini bukti langsung bahwa model banyak bergantung pada fitur profil, sesuai evaluasi kritis tadi. (Kalau ada waktu, lanjutkan dengan demo live di browser.)
+> Catatan: web masih memakai model versi data awal, sebelum vr291 dikeluarkan. Di halaman prediksi, pengguna memilih satu dari empat model, defaultnya XGBoost + FS. Di bawah ada temuan menarik: kami memasukkan teks postingan yang sama persis, berisi tips, tapi dengan profil berbeda. Hasilnya tetap NKSC, tetapi confidence-nya bergeser dari 72 ke 95 persen hanya karena profil berubah. Ini bukti langsung bahwa model banyak bergantung pada fitur profil, sesuai evaluasi kritis tadi. (Kalau ada waktu, lanjutkan dengan demo live di browser.)
 
 ---
 
@@ -420,12 +420,12 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Halaman Info Model · baseline vs seleksi fitur
+- Halaman Info Model · baseline vs seleksi fitur · versi data awal (1.841 postingan)
 - Dibaca dari versi aktif Skor CV, metrik test, AUC pengguna baru Parameter terbaik GridSearchCV Fitur terpilih per model + FS Sumber: metrics.json & fs_results.json
 
 **Naskah**
 
-> Halaman Info Model menampilkan hasil seleksi fitur dan HPO secara langsung dari file metrics.json dan fs_results.json milik versi model yang aktif: skor CV, metrik test, AUC pengguna baru, parameter terbaik, dan fitur terpilih. Angkanya identik dengan notebook karena langkah dan random_state-nya sama.
+> Halaman Info Model menampilkan hasil seleksi fitur dan HPO secara langsung dari file metrics.json dan fs_results.json milik versi model yang aktif: skor CV, metrik test, AUC pengguna baru, parameter terbaik, dan fitur terpilih. Angka di web masih dari versi data awal, 1.841 postingan, jadi berbeda dengan hasil revisi di notebook. Langkah training-nya sama.
 
 ---
 
@@ -472,11 +472,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Tampil di slide**
 
-- Studi kasus KSC: 1.841 postingan, 21 fitur TPB, kelas tidak seimbang (71 : 29) XGBoost + Fisher Score (11 fitur) terbaik: akurasi 77,22%, F1 75,71% RF + Chi-Square memangkas 71% fitur (tinggal 6) dengan akurasi hampir sama Model ter-deploy di web Laravel + Python, lengkap dengan retrain & versioning Keterbatasan: AUC lintas pengguna 0,58–0,61, perlu data pengguna lebih beragam
+- Studi kasus KSC: 1.408 postingan (tanpa vr291), 21 fitur TPB, kelas 64 : 36 XGBoost (21 fitur) tertinggi: akurasi 68,56%, F1 66,84%, praktis setara RF RF + ReliefF memangkas 21 fitur ke 16 dengan akurasi tetap 68,32% Model ter-deploy di web Laravel + Python, lengkap dengan retrain & versioning Keterbatasan: AUC lintas pengguna 0,59–0,62, perlu data pengguna lebih beragam
 
 **Naskah**
 
-> Kesimpulannya: XGBoost + Fisher Score dengan 11 fitur adalah model terbaik, akurasi 77,22 persen. Random Forest + Chi-Square memangkas 71 persen fitur dengan akurasi hampir sama. Semua model sudah ter-deploy di web dengan retrain dan versioning. Keterbatasannya, AUC lintas pengguna masih 0,58 sampai 0,61, jadi dibutuhkan data dari lebih banyak pengguna.
+> Kesimpulannya: setelah pengguna yang mendominasi data dikeluarkan, XGBoost dengan 21 fitur punya akurasi tertinggi, 68,56 persen, praktis setara dengan Random Forest. ReliefF memangkas fitur Random Forest dari 21 ke 16 tanpa menurunkan akurasi, tetapi seleksi fitur tidak membantu XGBoost. Web dengan retrain dan versioning sudah berjalan, dengan model dari versi data awal. Keterbatasannya, AUC lintas pengguna masih 0,59 sampai 0,62, jadi dibutuhkan data dari lebih banyak pengguna.
 
 ---
 
@@ -513,31 +513,31 @@ Jawaban singkat untuk dihafal. Angka sama dengan slide dan notebook.
 
 ### Untuk Dini (Random Forest)
 
-**1. Kenapa RF memakai Chi-Square, dan kenapa cuma 6 fitur?**
-Karena kombinasi itu yang memberi skor CV (recall_weighted, 3-fold) tertinggi untuk RF, yaitu 0,7337. Kami menguji 5 metode × k = 1..21. Dengan 6 fitur akurasi test 74,68%, hanya 0,7 poin di bawah RF 21 fitur (75,41%), padahal fiturnya berkurang 71%.
+**1. Kenapa RF memakai ReliefF dengan 16 fitur?**
+Karena kombinasi itu yang memberi skor CV (recall_weighted, 3-fold) tertinggi untuk RF, yaitu 0,7046. Kami menguji 5 metode × k = 1..21. Dengan 16 fitur akurasi test 68,32%, sama persis dengan RF 21 fitur.
 
-**2. Kalau akurasinya justru turun, apa gunanya seleksi fitur?**
-Model lebih sederhana, lebih cepat, dan lebih mudah dijelaskan, dengan performa hampir sama. Recall KSC juga tetap 35,6%. Jadi 15 fitur lainnya hampir tidak menambah informasi untuk RF.
+**2. Kalau akurasinya tidak naik, apa gunanya seleksi fitur?**
+Model lebih sederhana dengan performa sama: akurasi 68,32% dan recall KSC 36,8% tidak berubah. Jadi 5 fitur lainnya (S13, S14, S15, S19, S21) tidak menambah performa RF di data test.
 
 **3. Apa arti hyperparameter RF yang dituning?**
-`n_estimators` = jumlah pohon (terbaik 100). `max_depth` = kedalaman pohon (10, untuk membatasi overfitting). `min_samples_split` = minimal sampel agar node boleh dipecah (5). `min_samples_leaf` = minimal sampel di daun (2).
+`n_estimators` = jumlah pohon (terbaik 300 untuk RF + FS). `max_depth` = kedalaman pohon (10, untuk membatasi overfitting). `min_samples_split` = minimal sampel agar node boleh dipecah (5). `min_samples_leaf` = minimal sampel di daun (2).
 
-**4. Bagaimana cara kerja Chi-Square sebagai seleksi fitur?**
-Chi-Square menguji apakah nilai fitur bergantung pada label, dengan membandingkan frekuensi teramati dan frekuensi harapan. Makin besar skornya, makin berkaitan dengan label. Syaratnya nilai fitur tidak negatif, jadi skor dihitung dari data min-max (0–1).
+**4. Bagaimana cara kerja ReliefF sebagai seleksi fitur?**
+ReliefF mengambil sampel, lalu mencari tetangga terdekat dari kelas yang sama dan kelas berbeda. Bobot fitur naik kalau nilainya berbeda pada tetangga beda kelas, dan turun kalau berbeda pada tetangga sekelas. Karena memakai jarak, ReliefF juga menangkap interaksi antar fitur.
 
 **5. Kenapa memakai StratifiedGroupKFold?**
-Satu pengguna punya banyak postingan dengan fitur profil yang sama. Kalau postingan seorang pengguna ada di train sekaligus di test, model bisa "menghafal pengguna". Dengan GroupKFold, semua postingan seorang pengguna masuk ke fold yang sama, sehingga AUC (0,58–0,61) mencerminkan kemampuan pada pengguna baru.
+Satu pengguna punya banyak postingan dengan fitur profil yang sama. Kalau postingan seorang pengguna ada di train sekaligus di test, model bisa "menghafal pengguna". Dengan GroupKFold, semua postingan seorang pengguna masuk ke fold yang sama, sehingga AUC (0,59–0,62) mencerminkan kemampuan pada pengguna baru.
 
 ### Untuk Ahmad (XGBoost)
 
-**1. Kenapa XGBoost memakai Fisher Score dengan 11 fitur?**
-Kombinasi itu memberi skor CV tertinggi untuk XGB (0,7337). Hasilnya model terbaik: akurasi 77,22%, F1 75,71%, dan recall KSC naik dari 31,3% ke 44,4%.
+**1. Kenapa XGBoost + FS memakai ReliefF 12 fitur, padahal hasil test-nya turun?**
+Kombinasi itu memberi skor CV tertinggi untuk XGB (0,6903), dan aturan kami memilih dari CV, bukan dari test. Di data test akurasinya 65,48%, di bawah XGBoost 21 fitur (68,56%). Kami laporkan apa adanya: seleksi fitur tidak membantu XGBoost di data ini.
 
 **2. Fisher Score dan F-Score kok hasilnya sama?**
 Untuk dua kelas, Fisher Score (sebaran antar-kelas dibagi variansi dalam kelas) sebanding dengan statistik F ANOVA, sehingga urutan fiturnya identik. Karena itu garis keduanya di grafik digabung.
 
 **3. Apa arti learning_rate dan subsample?**
-`learning_rate` (0,05) = seberapa besar kontribusi tiap pohon baru. Nilai kecil butuh lebih banyak pohon (300), tetapi lebih stabil. `subsample` (0,8) = setiap pohon dilatih pada 80% sampel acak untuk mengurangi overfitting. `max_depth` 3 = pohon dangkal (weak learner), khas boosting.
+`learning_rate` (0,05) = seberapa besar kontribusi tiap pohon baru. Nilai kecil butuh lebih banyak pohon (200 untuk XGB + FS), tetapi lebih stabil. `subsample` (0,8) = setiap pohon dilatih pada 80% sampel acak untuk mengurangi overfitting. `max_depth` 3 = pohon dangkal (weak learner), khas boosting.
 
 **4. Apa beda boosting (XGB) dengan bagging (RF)?**
 Bagging melatih banyak pohon secara paralel pada sampel bootstrap lalu melakukan voting, sehingga variance turun. Boosting melatih pohon berurutan, di mana setiap pohon memperbaiki error (gradien loss) pohon sebelumnya, sehingga bias turun.
@@ -554,19 +554,25 @@ Setiap 50 prediksi (`RETRAIN_EVERY`), job queue menjalankan `train_models.py` de
 Benar, model pohon tidak terpengaruh skala. Scaling dibutuhkan oleh metode seleksi fitur yang berbasis jarak dan varians (ReliefF, Fisher). Scaler hanya di-fit pada data train.
 
 **2. Kenapa memakai recall_weighted sebagai scoring?**
-Kelasnya tidak seimbang (71:29). Akurasi saja bisa menipu, karena tebak mayoritas pun sudah 71%. Recall weighted menghitung recall tiap kelas lalu dibobot dengan jumlah sampelnya.
+Kelasnya tidak seimbang (64:36). Akurasi saja bisa menipu, karena tebak mayoritas pun sudah 64%. Recall weighted menghitung recall tiap kelas lalu dibobot dengan jumlah sampelnya.
 
 **3. Apakah ada data leakage?**
-Ranking fitur dihitung dari data train saja. k dipilih dari skor CV, bukan skor test. Scaler di-fit di train. Data test 553 baris hanya dipakai di akhir.
+Ranking fitur dihitung dari data train saja. k dipilih dari skor CV, bukan skor test. Scaler di-fit di train. Data test 423 baris hanya dipakai di akhir.
 
 **4. Kenapa hasil prediksi di web dengan teks tips tetap "Bukan Berbagi Pengetahuan"?**
-Fitur yang paling berpengaruh adalah profil pengguna (S6 total postingan, S7 postingan panjang), bukan isi teks. Saat teks dibuat sama dan hanya profil yang diubah, confidence bergeser dari 72% ke 95%. Ini sesuai evaluasi kritis: model sebagian "mengenali pengguna".
+Web masih memakai model versi data awal, yang sangat bergantung pada profil pengguna (S6 total postingan, S7 postingan panjang), bukan isi teks. Saat teks dibuat sama dan hanya profil yang diubah, confidence bergeser dari 72% ke 95%. Ini sesuai evaluasi kritis: model sebagian "mengenali pengguna".
 
-**5. Apakah 77% itu bagus?**
-Hanya +6,2 poin di atas tebak mayoritas (71,07%), dan AUC lintas pengguna sekitar 0,6. Jadi masih ada ruang perbaikan, misalnya dengan fitur dari isi teks (TF-IDF/embedding), data dari lebih banyak pengguna, atau class weighting.
+**5. Apakah 68,56% itu bagus?**
+Hanya +4,5 poin di atas tebak mayoritas (64,07%), dan AUC lintas pengguna sekitar 0,6. Jadi masih ada ruang perbaikan, misalnya dengan fitur dari isi teks (TF-IDF/embedding), data dari lebih banyak pengguna, atau class weighting.
 
 **6. Kenapa tidak memakai SMOTE atau class_weight?**
 Fokus tugas ini adalah seleksi fitur dan HPO. Imbalance kami tangani lewat split stratified dan scoring recall_weighted. Class weighting bisa menjadi pengembangan berikutnya untuk menaikkan recall KSC.
 
 **7. Output di Colab terlihat ada path Windows (`..\storage\...`)?**
-Notebook yang sama dijalankan lokal maupun di Colab. Kode otomatis mendeteksi Colab lalu me-mount Google Drive (lihat sel 7). Output yang tersimpan berasal dari run lokal, dan angkanya identik karena `random_state` sama.
+Notebook yang sama dijalankan lokal maupun di Colab. Kode otomatis mendeteksi Colab lalu me-mount Google Drive (lihat sel 7). Output yang tersimpan berasal dari run lokal dengan `random_state` tetap; di Colab angkanya bisa sedikit berbeda kalau versi library-nya berbeda.
+
+**8. Kenapa vr291 dikeluarkan, sedangkan pengguna lain tidak?**
+Dia punya 433 postingan, 23,5% dari seluruh data dan 2,6 kali pengguna terbanyak kedua (168), dengan KSC hanya 6,7%. Tanpa dia rasio kelas berubah dari 71:29 ke 64:36. Mengeluarkan tiga pengguna lain di atas 100 postingan hampir tidak mengubah rasio (64,3:35,7), jadi mereka dipertahankan. Datanya sendiri tidak terbukti salah; alasannya dominasi satu orang.
+
+**9. Kenapa akurasinya turun dari 77% ke 68%?**
+Data test-nya berbeda, jadi tidak bisa dibandingkan langsung. Di versi awal, 141 dari 553 data test milik vr291 dan 94% di antaranya NKSC, sehingga mudah ditebak. Untuk pengguna selain vr291, akurasi model lama hanya 71,36%.
