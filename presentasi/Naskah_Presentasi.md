@@ -186,7 +186,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Naskah**
 
-> Ini peta tujuh langkah notebook kami. Setiap langkah akan kami tunjukkan dari screenshot Colab-nya di slide berikut. Satu prinsip yang kami jaga adalah anti-leakage: ranking fitur hanya dihitung dari data train, dan jumlah fitur terbaik dipilih dari skor cross-validation, bukan dari skor test.
+> Ini peta tujuh langkah notebook kami. Setiap langkah akan kami tunjukkan dari screenshot Colab-nya di slide berikut. Satu prinsip yang kami jaga adalah anti-leakage: ranking fitur hanya dihitung dari data train, dan jumlah fitur terbaik dipilih dari skor cross-validation, bukan dari skor test. Data test baru dipakai di akhir.
 
 ---
 
@@ -254,11 +254,11 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 - Sel 18 · algoritma & grid hyperparameter
 - Sel 20 · loop metode FS × k = 1..21 + GridSearchCV
-- Tahap 1: grid kecil, 3-fold, 2 × 5 × 21 = 210 GridSearchCV k terbaik dipilih dari skor CV (recall_weighted), bukan test RF → ReliefF k = 16 · XGB → ReliefF k = 12
+- Tahap 1: grid kecil, 3-fold, 2 × 5 × 21 = 210 GridSearchCV k dipilih dari skor CV (recall_weighted = akurasi), bukan test; ranking sebelum CV, jadi skor CV sedikit optimistis RF → ReliefF k = 16 · XGB → ReliefF k = 12
 
 **Naskah**
 
-> Bagian ini saya lanjutkan. Di sel 18 kami definisikan algoritma dan dua grid: grid kecil untuk pencarian dan grid penuh untuk tuning akhir. Di sel 20, untuk setiap algoritma, setiap metode seleksi fitur, dan setiap k dari 1 sampai 21, kami jalankan GridSearchCV 3-fold. Totalnya 210 kali, selesai sekitar 80 detik. Kombinasi terbaik dipilih dari skor CV recall_weighted, bukan skor test. Hasilnya keduanya terbaik dengan ReliefF: Random Forest memakai 16 fitur dan XGBoost 12 fitur.
+> Bagian ini saya lanjutkan. Di sel 18 kami definisikan algoritma dan dua grid: grid kecil untuk pencarian dan grid penuh untuk tuning akhir. Di sel 20, untuk setiap algoritma, setiap metode seleksi fitur, dan setiap k dari 1 sampai 21, kami jalankan GridSearchCV 3-fold. Totalnya 210 kali, selesai sekitar 80 detik. Kombinasi terbaik dipilih dari skor CV recall_weighted, yang nilainya sama dengan akurasi, bukan dari skor test. Catatannya, ranking fitur dihitung sebelum CV, jadi skor CV-nya sedikit optimistis. Hasilnya keduanya terbaik dengan ReliefF: Random Forest memakai 16 fitur dan XGBoost 12 fitur.
 
 ---
 
@@ -336,7 +336,7 @@ Cara pakai: kolom **Tampil di slide** adalah apa yang dilihat audiens; **Naskah*
 
 **Naskah**
 
-> Kami juga perlu jujur soal keterbatasannya. Pertama, model terbaik hanya sekitar 4,5 poin di atas tebak mayoritas. Kedua, fitur teratas ReliefF didominasi profil pengguna, S2 sampai S7, yang nilainya sama untuk semua postingan orang yang sama. Ketiga, saat diuji per pengguna dengan StratifiedGroupKFold, AUC-nya hanya 0,59 sampai 0,62. Jadi kemampuan model pada pengguna baru masih lemah, dan ini keterbatasan dataset yang hanya berisi 80 pengguna.
+> Kami juga perlu jujur soal keterbatasannya. Pertama, model terbaik hanya sekitar 4,5 poin di atas tebak mayoritas. Kedua, fitur teratas ReliefF didominasi profil pengguna, S2 sampai S7, yang nilainya sama untuk semua postingan orang yang sama. Ketiga, saat diuji per pengguna dengan StratifiedGroupKFold, AUC-nya hanya 0,59 sampai 0,62. Jadi kemampuan model pada pengguna baru masih lemah, dan ini keterbatasan dataset yang hanya berisi 80 pengguna. Satu catatan metode: ranking fitur dihitung sebelum cross-validation, jadi skor CV sedikit terlalu tinggi. Data test tidak ikut dipakai, jadi akurasi test tidak terpengaruh.
 
 ---
 
@@ -531,7 +531,7 @@ Satu pengguna punya banyak postingan dengan fitur profil yang sama. Kalau postin
 ### Untuk Ahmad (XGBoost)
 
 **1. Kenapa XGBoost + FS memakai ReliefF 12 fitur, padahal hasil test-nya turun?**
-Kombinasi itu memberi skor CV tertinggi untuk XGB (0,6903), dan aturan kami memilih dari CV, bukan dari test. Di data test akurasinya 65,48%, di bawah XGBoost 21 fitur (68,56%). Kami laporkan apa adanya: seleksi fitur tidak membantu XGBoost di data ini.
+Kombinasi itu memberi skor CV tertinggi untuk XGB (0,6903), dan aturan kami memilih dari CV, bukan dari test. Di data test akurasinya 65,48%, di bawah XGBoost 21 fitur (68,56%). Kami laporkan apa adanya: seleksi fitur tidak membantu XGBoost di data ini. Salah satu kemungkinan penyebabnya, skor CV sedikit optimistis karena ranking dihitung sebelum CV; kalau ranking dihitung di dalam tiap fold, k terbaiknya 16, bukan 12.
 
 **2. Fisher Score dan F-Score kok hasilnya sama?**
 Untuk dua kelas, Fisher Score (sebaran antar-kelas dibagi variansi dalam kelas) sebanding dengan statistik F ANOVA, sehingga urutan fiturnya identik. Karena itu garis keduanya di grafik digabung.
@@ -554,10 +554,10 @@ Setiap 50 prediksi (`RETRAIN_EVERY`), job queue menjalankan `train_models.py` de
 Benar, model pohon tidak terpengaruh skala. Scaling dibutuhkan oleh metode seleksi fitur yang berbasis jarak dan varians (ReliefF, Fisher). Scaler hanya di-fit pada data train.
 
 **2. Kenapa memakai recall_weighted sebagai scoring?**
-Kelasnya tidak seimbang (64:36). Akurasi saja bisa menipu, karena tebak mayoritas pun sudah 64%. Recall weighted menghitung recall tiap kelas lalu dibobot dengan jumlah sampelnya.
+Mengikuti praktikum. Recall weighted menghitung recall tiap kelas lalu dibobot dengan jumlah sampelnya, sehingga nilainya sama persis dengan akurasi. Jadi metrik ini tidak mengatasi kelas yang tidak seimbang (64:36). Karena itu kami juga melaporkan recall KSC, F1, AUC, dan pembanding tebak mayoritas. Kalau ingin menyeimbangkan kelas, scoring bisa diganti balanced accuracy atau F1 macro.
 
 **3. Apakah ada data leakage?**
-Ranking fitur dihitung dari data train saja. k dipilih dari skor CV, bukan skor test. Scaler di-fit di train. Data test 423 baris hanya dipakai di akhir.
+Ranking fitur dihitung dari data train saja. k dipilih dari skor CV, bukan skor test. Scaler di-fit di train. Data test 423 baris tidak dipakai untuk memilih metode FS, k, atau hyperparameter, jadi akurasi test bersih dari kebocoran ini. Yang belum sempurna ada di CV: ranking dihitung dari seluruh data train sebelum CV, sehingga fold validasi ikut memengaruhi pilihan fitur dan skor CV sedikit optimistis. Kami sudah menguji ulang dengan ranking di dalam tiap fold: RF turun dari 0,7046 ke 0,6904 dan k tetap 16; XGBoost k = 12 turun dari 0,6903 ke 0,6680, dan k terbaiknya menjadi 16 (0,6863). Selain itu, postingan pengguna yang sama bisa ada di train dan test; itu sebabnya kami menambah uji AUC lintas pengguna.
 
 **4. Kenapa hasil prediksi di web dengan teks tips tetap "Bukan Berbagi Pengetahuan"?**
 Web masih memakai model versi data awal, yang sangat bergantung pada profil pengguna (S6 total postingan, S7 postingan panjang), bukan isi teks. Saat teks dibuat sama dan hanya profil yang diubah, confidence bergeser dari 72% ke 95%. Ini sesuai evaluasi kritis: model sebagian "mengenali pengguna".
@@ -566,7 +566,7 @@ Web masih memakai model versi data awal, yang sangat bergantung pada profil peng
 Hanya +4,5 poin di atas tebak mayoritas (64,07%), dan AUC lintas pengguna sekitar 0,6. Jadi masih ada ruang perbaikan, misalnya dengan fitur dari isi teks (TF-IDF/embedding), data dari lebih banyak pengguna, atau class weighting.
 
 **6. Kenapa tidak memakai SMOTE atau class_weight?**
-Fokus tugas ini adalah seleksi fitur dan HPO. Imbalance kami tangani lewat split stratified dan scoring recall_weighted. Class weighting bisa menjadi pengembangan berikutnya untuk menaikkan recall KSC.
+Fokus tugas ini adalah seleksi fitur dan HPO. Split stratified hanya menjaga proporsi kelas, dan recall_weighted sama dengan akurasi, jadi imbalance memang belum kami tangani. Dampaknya terlihat di recall KSC yang hanya sekitar 40%. Class weighting bisa menjadi pengembangan berikutnya untuk menaikkan recall KSC.
 
 **7. Output di Colab terlihat ada path Windows (`..\storage\...`)?**
 Notebook yang sama dijalankan lokal maupun di Colab. Kode otomatis mendeteksi Colab lalu me-mount Google Drive (lihat sel 7). Output yang tersimpan berasal dari run lokal dengan `random_state` tetap; di Colab angkanya bisa sedikit berbeda kalau versi library-nya berbeda.
